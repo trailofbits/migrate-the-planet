@@ -1,0 +1,63 @@
+{
+  "description": "Cryptography-relevant libraries per ecosystem. A name ending in '*' matches by prefix.",
+  "pypi": [
+    "cryptography", "pycryptodome", "pycryptodomex", "pycrypto", "pynacl", "pyopenssl",
+    "m2crypto", "paramiko", "asyncssh", "bcrypt", "passlib", "argon2-cffi", "scrypt", "pyjwt",
+    "python-jose", "jwcrypto", "authlib", "ecdsa", "rsa", "pysodium", "libnacl", "tink",
+    "liboqs-python", "oqs", "pqcrypto", "kyber-py", "dilithium-py", "pgpy", "python-gnupg",
+    "gnupg", "pyhanko", "certvalidator", "signxml", "xmlsec", "trustme", "pyotp", "fido2",
+    "coincurve", "py-ecc", "blake3", "pyspnego", "pykerberos", "truststore",
+    "ansible-pylibssh", "sshpubkeys"
+  ],
+  "npm": [
+    "node-forge", "crypto-js", "tweetnacl", "tweetnacl-util", "libsodium-wrappers",
+    "libsodium-wrappers-sumo", "sodium-native", "elliptic", "jsonwebtoken", "jose", "jwa",
+    "jws", "bcrypt", "bcryptjs", "argon2", "scrypt-js", "openpgp", "@noble/curves",
+    "@noble/hashes", "@noble/post-quantum", "@noble/ciphers", "@peculiar/webcrypto",
+    "@peculiar/x509", "pkijs", "asn1js", "ssh2", "sshpk", "selfsigned", "node-rsa",
+    "secp256k1", "@stablelib/*", "keypair", "pem", "jsrsasign", "otplib", "speakeasy"
+  ],
+  "go": [
+    "golang.org/x/crypto*", "github.com/cloudflare/circl*", "filippo.io/*",
+    "github.com/golang-jwt/jwt*", "github.com/go-jose/go-jose*", "gopkg.in/square/go-jose*",
+    "github.com/lestrrat-go/jwx*", "github.com/ProtonMail/go-crypto*",
+    "github.com/open-quantum-safe/liboqs-go*", "github.com/smallstep/*",
+    "github.com/cloudflare/cfssl*", "github.com/miekg/pkcs11*", "github.com/youmark/pkcs8*",
+    "software.sslmate.com/src/go-pkcs12*", "github.com/decred/dcrd/dcrec/secp256k1*",
+    "github.com/aead/*", "github.com/minio/sha256-simd*", "github.com/zeebo/blake3*",
+    "github.com/pquerna/otp*", "golang.zx2c4.com/wireguard*", "github.com/flynn/noise*"
+  ],
+  "cargo": [
+    "ring", "rustls", "openssl", "openssl-sys", "boring", "aws-lc-rs", "aws-lc-sys",
+    "sodiumoxide", "libsodium-sys", "dryoc", "ed25519-dalek", "x25519-dalek",
+    "curve25519-dalek", "p256", "p384", "p521", "k256", "ecdsa", "rsa", "aes", "aes-gcm",
+    "aes-gcm-siv", "chacha20poly1305", "chacha20", "sha1", "sha2", "sha3", "blake2", "blake3",
+    "md-5", "md5", "hmac", "hkdf", "pbkdf2", "argon2", "scrypt", "bcrypt", "pqcrypto*",
+    "oqs", "oqs-sys", "ml-kem", "ml-dsa", "slh-dsa", "kyber", "pqc_kyber", "jsonwebtoken",
+    "josekit", "x509-parser", "x509-cert", "rcgen", "pem", "pkcs8", "pkcs1", "der", "snow",
+    "russh", "ssh-key", "thrussh*", "sequoia-openpgp", "pgp", "age", "minisign",
+    "minisign-verify", "webpki", "rustls-webpki", "rustls-pemfile", "native-tls", "tokio-rustls"
+  ],
+  "maven": [
+    "org.bouncycastle:*", "com.google.crypto.tink:*", "com.nimbusds:nimbus-jose-jwt",
+    "io.jsonwebtoken:*", "com.auth0:java-jwt", "org.bitbucket.b_c:jose4j",
+    "org.conscrypt:*", "software.amazon.cryptography:*", "com.amazonaws:aws-encryption-sdk-java",
+    "org.openquantumsafe:*", "com.jcraft:jsch", "com.github.mwiede:jsch",
+    "org.apache.sshd:*", "com.hierynomus:sshj", "org.springframework.security:spring-security-crypto",
+    "org.jasypt:jasypt", "de.mkammerer:argon2-jvm", "org.mindrot:jbcrypt",
+    "at.favre.lib:bcrypt", "org.apache.santuario:xmlsec", "org.apache.wss4j:*"
+  ],
+  "rubygems": [
+    "openssl", "rbnacl", "ed25519", "x25519", "bcrypt", "bcrypt_pbkdf", "scrypt", "argon2",
+    "jwt", "json-jwt", "jose", "net-ssh", "sshkey", "gpgme", "openpgp", "digest-crc",
+    "rotp", "lockbox", "attr_encrypted", "symmetric-encryption"
+  ],
+  "composer": [
+    "phpseclib/phpseclib", "paragonie/*", "firebase/php-jwt", "lcobucci/jwt",
+    "web-token/*", "defuse/php-encryption", "spomky-labs/*", "singpolyma/openpgp-php",
+    "mdanter/ecc", "simplito/elliptic-php", "kelvinmo/simplejwt", "namshi/jose"
+  ],
+  "ansible-galaxy": [
+    "community.crypto"
+  ]
+}

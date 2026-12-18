@@ -1,0 +1,223 @@
+{
+  "$comment": "Verdicts the evaluator must produce for these findings with this research and the committed reference. Uses appear in report order: by target, then actionable first. paths lists one entry per vulnerable primitive; selected is the identifier the system uses when research names one. watch is the research link the recommendation must contain (path No found by research), or null. An organization, group or project target becomes one use whose tables list each member key; tables with no rows are omitted.",
+  "uses": [
+    {
+      "id": "algo-ike-group",
+      "postQuantum": "No",
+      "migration": "Yes",
+      "paths": [
+        {
+          "primitive": "key-agreement",
+          "requiredBits": 192,
+          "selected": "mlkem768",
+          "upgrade": {
+            "system": "strongSwan",
+            "version": "6.0.0"
+          }
+        }
+      ],
+      "watch": null
+    },
+    {
+      "id": "algo-esp",
+      "postQuantum": "No",
+      "migration": "Yes",
+      "paths": [
+        {
+          "primitive": "key-agreement",
+          "requiredBits": 192,
+          "selected": "mlkem768",
+          "upgrade": {
+            "system": "strongSwan",
+            "version": "6.0.0"
+          }
+        }
+      ],
+      "watch": null
+    },
+    {
+      "id": "algo-ca-key",
+      "postQuantum": "No",
+      "migration": "Yes",
+      "paths": [
+        {
+          "primitive": "signature",
+          "requiredBits": 192,
+          "selected": "ML-DSA-65",
+          "upgrade": {
+            "system": "strongSwan",
+            "version": "6.2.0"
+          }
+        }
+      ],
+      "watch": null
+    },
+    {
+      "id": "algo-ssh-key",
+      "postQuantum": "No",
+      "migration": "No",
+      "paths": [
+        {
+          "primitive": "signature",
+          "requiredBits": 128,
+          "selected": null,
+          "upgrade": null
+        }
+      ],
+      "watch": "https://www.openssh.org/pq.html"
+    },
+    {
+      "id": "algo-wg-key",
+      "postQuantum": "No",
+      "migration": "No",
+      "paths": [
+        {
+          "primitive": "key-agreement",
+          "requiredBits": 128,
+          "selected": null,
+          "upgrade": null
+        }
+      ],
+      "watch": null
+    },
+    {
+      "id": "algo-wg-psk",
+      "postQuantum": "Unknown",
+      "migration": "Unknown",
+      "paths": [],
+      "watch": null
+    },
+    {
+      "id": "algo-ike-aead",
+      "postQuantum": "Yes",
+      "migration": "N/A",
+      "paths": [],
+      "watch": null
+    },
+    {
+      "id": "example-user-auth-1",
+      "postQuantum": "No",
+      "migration": "No",
+      "paths": [
+        {
+          "primitive": "signature",
+          "requiredBits": 128,
+          "selected": null,
+          "upgrade": null
+        }
+      ],
+      "watch": "https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent"
+    },
+    {
+      "id": "example-user-signing-1",
+      "postQuantum": "No",
+      "migration": "No",
+      "paths": [
+        {
+          "primitive": "signature",
+          "requiredBits": 128,
+          "selected": null,
+          "upgrade": null
+        }
+      ],
+      "watch": "https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification"
+    },
+    {
+      "id": "example-org-ssh-keys",
+      "postQuantum": "No",
+      "migration": "No",
+      "paths": [
+        {
+          "primitive": "signature",
+          "requiredBits": 128,
+          "selected": null,
+          "upgrade": null
+        }
+      ],
+      "watch": null,
+      "title": "example-org SSH keys registered with GitHub",
+      "algorithms": "GitHub SSH keys",
+      "target": "GitHub",
+      "locationLabel": "Organization",
+      "locations": [
+        "example-org"
+      ],
+      "tables": [
+        {
+          "title": "Authentication keys",
+          "columns": [
+            "Username",
+            "Currently used",
+            "Suggested replacement"
+          ],
+          "rows": [
+            [
+              "`example-member-a`",
+              {
+                "text": "`ssh-rsa` (4096 bits)",
+                "postQuantum": "No",
+                "action": "replace"
+              },
+              "`ecdsa-sha2-nistp521`"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "client-kex",
+      "postQuantum": "No",
+      "migration": "Yes",
+      "paths": [
+        {
+          "primitive": "key-agreement",
+          "requiredBits": 128,
+          "selected": "mlkem768x25519-sha256",
+          "upgrade": {
+            "system": "OpenSSH",
+            "version": "9.9"
+          }
+        }
+      ],
+      "watch": null
+    }
+  ],
+  "targets": [
+    {
+      "group": "Repositories",
+      "entries": [
+        {
+          "name": "trailofbits/algo",
+          "revision": "27ee51172727cc7bfc497d3a9dc414daca64f5cc"
+        }
+      ]
+    },
+    {
+      "group": "GitHub users",
+      "entries": [
+        {
+          "name": "example-user",
+          "revision": null
+        },
+        {
+          "name": "example-member-a (example-org)",
+          "revision": null
+        },
+        {
+          "name": "example-member-b (example-org)",
+          "revision": null
+        }
+      ]
+    },
+    {
+      "group": "SSH clients",
+      "entries": [
+        {
+          "name": "~/.ssh/config (github.com)",
+          "revision": null
+        }
+      ]
+    }
+  ],
+  "order": "Targets in Reviewed Targets order (group order, then input order). Within each target: post-quantum No with migration Yes, No, Unknown; then post-quantum Unknown; then Yes. Ties sort by protocol, then title."
+}

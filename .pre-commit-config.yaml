@@ -1,0 +1,57 @@
+repos:
+  - repo: local
+    hooks:
+      - id: check-evaluator
+        name: Test and lint skills/evaluator
+        language: system
+        entry: sh -c 'cd skills/evaluator && uv run --offline --frozen pytest -q && uv run --offline --frozen ruff check . && uv run --offline --frozen ruff format --check .'
+        files: ^(skills/evaluator/|lib/)
+        pass_filenames: false
+      - id: check-reporter
+        name: Test and lint skills/reporter
+        language: system
+        entry: sh -c 'cd skills/reporter && uv run --offline --frozen pytest -q && uv run --offline --frozen ruff check . && uv run --offline --frozen ruff format --check .'
+        files: ^(skills/reporter/|lib/progress/)
+        pass_filenames: false
+      - id: check-orchestrator
+        name: Test and lint skills/orchestrator
+        language: system
+        entry: sh -c 'cd skills/orchestrator && uv run --offline --frozen pytest -q && uv run --offline --frozen ruff check . && uv run --offline --frozen ruff format --check .'
+        files: ^(skills/orchestrator/|lib/progress/)
+        pass_filenames: false
+      - id: check-github-ssh
+        name: Test and lint skills/github-ssh
+        language: system
+        entry: sh -c 'cd skills/github-ssh && uv run --offline --frozen pytest -q && uv run --offline --frozen ruff check . && uv run --offline --frozen ruff format --check .'
+        files: ^(skills/github-ssh/|lib/progress/)
+        pass_filenames: false
+      - id: check-cloud-ssh
+        name: Test and lint skills/cloud-ssh
+        language: system
+        entry: sh -c 'cd skills/cloud-ssh && uv run --offline --frozen pytest -q && uv run --offline --frozen ruff check . ../../lib/ssh && uv run --offline --frozen ruff format --check . ../../lib/ssh'
+        files: ^(skills/cloud-ssh/|lib/)
+        pass_filenames: false
+      - id: check-repository-collector
+        name: Test and lint skills/repository-collector
+        language: system
+        entry: sh -c 'cd skills/repository-collector && uv run --offline --frozen pytest -q && uv run --offline --frozen ruff check . && uv run --offline --frozen ruff format --check .'
+        files: ^(skills/repository-collector/|lib/)
+        pass_filenames: false
+      - id: check-model-host
+        name: Test and lint lib/model-host
+        language: system
+        entry: sh -c 'cd lib/model-host && uv run --offline --frozen pytest -q && uv run --offline --frozen ruff check . && uv run --offline --frozen ruff format --check .'
+        files: ^lib/model-host/
+        pass_filenames: false
+      - id: check-progress
+        name: Test and lint lib/progress
+        language: system
+        entry: sh -c 'cd lib/progress && uv run --offline --frozen pytest -q && uv run --offline --frozen ruff check . && uv run --offline --frozen ruff format --check .'
+        files: ^lib/progress/
+        pass_filenames: false
+      - id: check-mtp-cli
+        name: Test and lint the mtp CLI
+        language: system
+        entry: sh -c 'uv run --offline --frozen pytest -q && uv run --offline --frozen ruff check src tests/cli && uv run --offline --frozen ruff format --check src tests/cli'
+        files: ^(src/mtp/|tests/cli/|pyproject\.toml$|uv\.lock$)
+        pass_filenames: false

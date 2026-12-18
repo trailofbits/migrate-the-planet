@@ -1,0 +1,1051 @@
+{
+    "description": "cryptogrep's classification vocabulary, as decided with the user on 2026-12-10. cryptogrep uses its own names; CBOM output maps them to CycloneDX 1.7 (the 'cyclonedx' values).",
+    "sources": {
+        "decisions": ".claude/plans/categories/README.md",
+        "cyclonedx": "CycloneDX 1.7 JSON schema (cryptoProperties) and its algorithm-family registry (lastUpdated 2026-02-24)"
+    },
+    "primitives": [
+        {
+            "name": "rng",
+            "cyclonedx": "drbg",
+            "description": "Random number generation, including operating-system random sources (which are not DRBGs)."
+        },
+        {
+            "name": "hash",
+            "cyclonedx": "hash",
+            "description": "Cryptographic hash functions."
+        },
+        {
+            "name": "xof",
+            "cyclonedx": "xof",
+            "description": "Extendable-output functions."
+        },
+        {
+            "name": "mac",
+            "cyclonedx": "mac",
+            "description": "Message authentication codes."
+        },
+        {
+            "name": "block-cipher",
+            "cyclonedx": "block-cipher",
+            "description": "Block ciphers."
+        },
+        {
+            "name": "stream-cipher",
+            "cyclonedx": "stream-cipher",
+            "description": "Stream ciphers."
+        },
+        {
+            "name": "aead",
+            "cyclonedx": "ae",
+            "description": "Authenticated encryption (with associated data)."
+        },
+        {
+            "name": "public-key-encryption",
+            "cyclonedx": "pke",
+            "description": "Public-key encryption."
+        },
+        {
+            "name": "signature",
+            "cyclonedx": "signature",
+            "description": "Digital signatures."
+        },
+        {
+            "name": "key-agreement",
+            "cyclonedx": "key-agree",
+            "description": "Key agreement."
+        },
+        {
+            "name": "kem",
+            "cyclonedx": "kem",
+            "description": "Key encapsulation mechanisms."
+        },
+        {
+            "name": "kdf",
+            "cyclonedx": "kdf",
+            "description": "Key derivation functions."
+        },
+        {
+            "name": "password-hash",
+            "cyclonedx": "kdf",
+            "description": "Password hashing; separate from kdf in cryptogrep, mapped to CycloneDX kdf."
+        },
+        {
+            "name": "key-wrap",
+            "cyclonedx": "key-wrap",
+            "description": "Key wrapping."
+        },
+        {
+            "name": "combiner",
+            "cyclonedx": "combiner",
+            "description": "Combiners, e.g. hybrid post-quantum constructions."
+        },
+        {
+            "name": "unknown",
+            "cyclonedx": "unknown",
+            "description": "Not determined; always given with a reason. cryptogrep has no 'other'."
+        }
+    ],
+    "operations": [
+        {
+            "name": "generate-random",
+            "cyclonedx": "generate",
+            "status": "decided",
+            "description": "Generate random bytes."
+        },
+        {
+            "name": "generate-key",
+            "cyclonedx": "keygen",
+            "status": "decided",
+            "description": "Generate a key or key pair."
+        },
+        {
+            "name": "encrypt",
+            "cyclonedx": "encrypt",
+            "status": "decided",
+            "description": "Encrypt."
+        },
+        {
+            "name": "decrypt",
+            "cyclonedx": "decrypt",
+            "status": "decided",
+            "description": "Decrypt."
+        },
+        {
+            "name": "hash",
+            "cyclonedx": "digest",
+            "status": "decided",
+            "description": "Compute a hash."
+        },
+        {
+            "name": "authenticate",
+            "cyclonedx": "tag",
+            "status": "decided",
+            "description": "Compute a MAC or authentication tag."
+        },
+        {
+            "name": "derive-key",
+            "cyclonedx": "keyderive",
+            "status": "decided",
+            "description": "Derive a key."
+        },
+        {
+            "name": "sign",
+            "cyclonedx": "sign",
+            "status": "decided",
+            "description": "Create a signature."
+        },
+        {
+            "name": "verify",
+            "cyclonedx": "verify",
+            "status": "decided",
+            "description": "Verify a signature or tag."
+        },
+        {
+            "name": "encapsulate",
+            "cyclonedx": "encapsulate",
+            "status": "decided",
+            "description": "Encapsulate a key (KEM)."
+        },
+        {
+            "name": "decapsulate",
+            "cyclonedx": "decapsulate",
+            "status": "decided",
+            "description": "Decapsulate a key (KEM)."
+        },
+        {
+            "name": "inspect",
+            "cyclonedx": null,
+            "status": "pending approval",
+            "description": "Query sizes or names, e.g. crypto_secretbox_keybytes (proposed by the categories review)."
+        },
+        {
+            "name": "parse",
+            "cyclonedx": null,
+            "status": "pending approval",
+            "description": "Parse keys, certificates or other encoded material (proposed by the categories review)."
+        },
+        {
+            "name": "configure",
+            "cyclonedx": null,
+            "status": "pending approval",
+            "description": "Configure a protocol or context, e.g. TLS settings (proposed by the categories review)."
+        }
+    ],
+    "unknown_reasons": [
+        {
+            "name": "selected-by-argument",
+            "example": "the algorithm is selected by argument 2 of EVP_EncryptInit_ex, which is not a literal"
+        },
+        {
+            "name": "selected-by-receiver",
+            "example": "the algorithm of gcm.Seal is decided where gcm was created"
+        },
+        {
+            "name": "set-elsewhere",
+            "example": "the curve of ECDSA_sign's key is set when the key is created"
+        },
+        {
+            "name": "runtime-value",
+            "example": "the AES key size is the length of a run-time byte slice"
+        },
+        {
+            "name": "not-captured-yet",
+            "example": "argument values are captured from phase 8"
+        }
+    ],
+    "dimensions": {
+        "asset_type": {
+            "status": "CycloneDX values for now",
+            "values": [
+                "algorithm",
+                "certificate",
+                "protocol",
+                "related-crypto-material"
+            ]
+        },
+        "mode": {
+            "status": "CycloneDX values for now",
+            "values": [
+                "cbc",
+                "ecb",
+                "ccm",
+                "gcm",
+                "cfb",
+                "ofb",
+                "ctr",
+                "unknown"
+            ]
+        },
+        "padding": {
+            "status": "CycloneDX values for now",
+            "values": [
+                "pkcs5",
+                "pkcs7",
+                "pkcs1v15",
+                "oaep",
+                "raw",
+                "unknown"
+            ]
+        },
+        "protocol": {
+            "status": "CycloneDX values for now",
+            "values": [
+                "tls",
+                "ssh",
+                "ipsec",
+                "ike",
+                "sstp",
+                "wpa",
+                "dtls",
+                "quic",
+                "eap-aka",
+                "eap-aka-prime",
+                "prins",
+                "5g-aka",
+                "unknown"
+            ]
+        },
+        "related_material": {
+            "status": "CycloneDX values for now",
+            "values": [
+                "private-key",
+                "public-key",
+                "secret-key",
+                "key",
+                "ciphertext",
+                "signature",
+                "digest",
+                "initialization-vector",
+                "nonce",
+                "seed",
+                "salt",
+                "shared-secret",
+                "tag",
+                "additional-data",
+                "password",
+                "credential",
+                "token",
+                "unknown"
+            ]
+        },
+        "algorithm_family": {
+            "status": "CycloneDX registry for now",
+            "values": [
+                {
+                    "name": "RSASSA-PKCS1",
+                    "primitives": [
+                        "signature"
+                    ],
+                    "cyclonedx_pattern": "RSA-PKCS1-1.5[-{hashAlgorithm}][-{keyLength}] (signature)"
+                },
+                {
+                    "name": "RSASSA-PSS",
+                    "primitives": [
+                        "signature"
+                    ],
+                    "cyclonedx_pattern": "RSA-PSS[-{hashAlgorithm}][-{maskGenAlgorithm}][-{saltLength}][-{keyLength}] (signature)"
+                },
+                {
+                    "name": "RSA-X931",
+                    "primitives": [
+                        "signature"
+                    ],
+                    "cyclonedx_pattern": "RSA-X9.31[-{hashAlgorithm}][-{keyLength}] (signature)"
+                },
+                {
+                    "name": "RSAES-PKCS1",
+                    "primitives": [
+                        "public-key-encryption"
+                    ],
+                    "cyclonedx_pattern": "RSA-PKCS1-1.5[-{keyLength}] (pke)"
+                },
+                {
+                    "name": "RSAES-OAEP",
+                    "primitives": [
+                        "public-key-encryption"
+                    ],
+                    "cyclonedx_pattern": "RSA-OAEP[-{hashAlgorithm}][-{maskGenAlgorithm}][-{keyLength}] (pke)"
+                },
+                {
+                    "name": "EdDSA",
+                    "primitives": [
+                        "signature"
+                    ],
+                    "cyclonedx_pattern": "Ed(25519|448)[(ph|ctx)] (signature)"
+                },
+                {
+                    "name": "ECDSA",
+                    "primitives": [
+                        "signature"
+                    ],
+                    "cyclonedx_pattern": "ECDSA[-{ellipticCurve}][-{hashAlgorithm}] (signature)"
+                },
+                {
+                    "name": "ECIES",
+                    "primitives": [
+                        "public-key-encryption"
+                    ],
+                    "cyclonedx_pattern": "ECIES[-{ellipticCurve}][-{kdf}][-{symmetricCipher}][-{mac}] (pke)"
+                },
+                {
+                    "name": "HPKE",
+                    "primitives": [
+                        "public-key-encryption"
+                    ],
+                    "cyclonedx_pattern": "HPKE[-(mode_base|mode_psk|mode_auth|mode_auth_psk)]-{kem}-{kdf}-{aead} (pke)"
+                },
+                {
+                    "name": "MQV",
+                    "primitives": [
+                        "key-agreement"
+                    ],
+                    "cyclonedx_pattern": "FFMQV[-{namedGroup}] (key-agree); ECMQV[-{ellipticCurve}] (key-agree)"
+                },
+                {
+                    "name": "ElGamal",
+                    "primitives": [
+                        "public-key-encryption"
+                    ],
+                    "cyclonedx_pattern": "ElGamal[-{keyLength}] (pke); EC-ElGamal[-{ellipticCurve}] (pke)"
+                },
+                {
+                    "name": "DSA",
+                    "primitives": [
+                        "signature"
+                    ],
+                    "cyclonedx_pattern": "DSA[-{keyLength}][-{hashAlgorithm}] (signature)"
+                },
+                {
+                    "name": "ECDH",
+                    "primitives": [
+                        "key-agreement"
+                    ],
+                    "cyclonedx_pattern": "ECDH[E][-{ellipticCurve}] (key-agree); x25519|x448 (key-agree)"
+                },
+                {
+                    "name": "FFDH",
+                    "primitives": [
+                        "key-agreement"
+                    ],
+                    "cyclonedx_pattern": "FFDH[E][-{namedGroup}] (key-agree)"
+                },
+                {
+                    "name": "SRP",
+                    "primitives": [
+                        "key-agreement"
+                    ],
+                    "cyclonedx_pattern": "SRP-3[-{hashAlgorithm}][-{namedGroup}] (key-agree); SRP-6[-{hashAlgorithm}][-{namedGroup}] (key-agree)"
+                },
+                {
+                    "name": "J-PAKE",
+                    "primitives": [
+                        "key-agreement"
+                    ],
+                    "cyclonedx_pattern": "J-PAKE[-{namedGroup}][-{kdf}][-{mac}] (key-agree); J-PAKE[-{ellipticCurve}][-{kdf}][-{mac}] (key-agree)"
+                },
+                {
+                    "name": "SHA-1",
+                    "primitives": [
+                        "hash"
+                    ],
+                    "cyclonedx_pattern": "SHA-1 (hash)"
+                },
+                {
+                    "name": "SHA-2",
+                    "primitives": [
+                        "hash"
+                    ],
+                    "cyclonedx_pattern": "SHA-(224|256|384|512|512/224|512/256) (hash)"
+                },
+                {
+                    "name": "SHA-3",
+                    "primitives": [
+                        "hash",
+                        "mac",
+                        "xof"
+                    ],
+                    "cyclonedx_pattern": "SHA3-(224|256|384|512) (hash); SHAKE(128|256) (xof); cSHAKE(128|256) (xof); KMAC(128|256) (mac); KMACXOF(128|256) (mac); TupleHash(128|256) (hash); TupleHashXOF(128|256) (xof); ParallelHash(128|256) ("
+                },
+                {
+                    "name": "AES",
+                    "primitives": [
+                        "aead",
+                        "block-cipher"
+                    ],
+                    "cyclonedx_pattern": "AES[-(128|192|256)][-(ECB|CBC|CFB(1|8|64|128)|OFB|CTR|XTS|CTS)][-{padding}][-{ivlen}] (block-cipher); AES[-(128|192|256)][-(GCM|CCM)][-{tagLength}][-{ivLength}] (ae); AES[-(128|192|256)]-GCM-SIV[-{tag"
+                },
+                {
+                    "name": "HKDF",
+                    "primitives": [
+                        "kdf"
+                    ],
+                    "cyclonedx_pattern": "HKDF[-{hashAlgorithm}] (kdf)"
+                },
+                {
+                    "name": "HMAC",
+                    "primitives": [
+                        "mac"
+                    ],
+                    "cyclonedx_pattern": "HMAC[-{hashAlgorithm}][-{tagLength}] (mac)"
+                },
+                {
+                    "name": "CMAC",
+                    "primitives": [
+                        "mac"
+                    ],
+                    "cyclonedx_pattern": "CMAC[-{cipherAlgorithm}][-{tagLength}] (mac)"
+                },
+                {
+                    "name": "UMAC",
+                    "primitives": [
+                        "mac"
+                    ],
+                    "cyclonedx_pattern": "UMAC[-(32|64|96|128)] (mac)"
+                },
+                {
+                    "name": "ChaCha",
+                    "primitives": [
+                        "stream-cipher"
+                    ],
+                    "cyclonedx_pattern": "ChaCha20[-(AES|{otherBlockCipher})] (stream-cipher)"
+                },
+                {
+                    "name": "Poly1305",
+                    "primitives": [
+                        "mac"
+                    ],
+                    "cyclonedx_pattern": "Poly1305 (mac)"
+                },
+                {
+                    "name": "ChaCha20",
+                    "primitives": [
+                        "aead",
+                        "stream-cipher"
+                    ],
+                    "cyclonedx_pattern": "ChaCha20 (stream-cipher); ChaCha20-Poly1305 (ae); XChaCha20-Poly1305 (ae)"
+                },
+                {
+                    "name": "Salsa20",
+                    "primitives": [
+                        "aead",
+                        "stream-cipher"
+                    ],
+                    "cyclonedx_pattern": "Salsa20 (stream-cipher); Salsa20-Poly1305 (ae)"
+                },
+                {
+                    "name": "RC4",
+                    "primitives": [
+                        "stream-cipher"
+                    ],
+                    "cyclonedx_pattern": "RC4[-{keyLength}] (stream-cipher)"
+                },
+                {
+                    "name": "3DES",
+                    "primitives": [
+                        "block-cipher"
+                    ],
+                    "cyclonedx_pattern": "3DES[-{keyLength}][-{mode}] (block-cipher)"
+                },
+                {
+                    "name": "DES",
+                    "primitives": [
+                        "block-cipher"
+                    ],
+                    "cyclonedx_pattern": "DES[-{keyLength}][-{mode}] (block-cipher)"
+                },
+                {
+                    "name": "IDEA",
+                    "primitives": [
+                        "block-cipher"
+                    ],
+                    "cyclonedx_pattern": "IDEA[-{mode}] (block-cipher)"
+                },
+                {
+                    "name": "RC2",
+                    "primitives": [
+                        "block-cipher"
+                    ],
+                    "cyclonedx_pattern": "RC2[-{keyLength}][-{mode}] (block-cipher)"
+                },
+                {
+                    "name": "ML-DSA",
+                    "primitives": [
+                        "signature"
+                    ],
+                    "cyclonedx_pattern": "ML-DSA-(44|65|87) (signature); HashML-DSA-(44|65|87)[-{hashAlgorithm}] (signature)"
+                },
+                {
+                    "name": "Composite-ML-DSA",
+                    "primitives": [
+                        "signature"
+                    ],
+                    "cyclonedx_pattern": "ML-DSA-44-(RSA-PSS-2048-SHA-256|RSA-PKCS1-1.5-2048-SHA-256|Ed25519-SHA-512|ECDSA-secp256r1-SHA-256) (signature); ML-DSA-65-(RSA-PSS-3072-SHA-512|RSA-PKCS1-1.5-3072-SHA-512|RSA-PSS-4096-SHA-512|RSA-PKC"
+                },
+                {
+                    "name": "SLH-DSA",
+                    "primitives": [
+                        "signature"
+                    ],
+                    "cyclonedx_pattern": "SLH-DSA-(SHA2|SHAKE)-(128s|128f|192s|192f|256s|256f) (signature); HashSLH-DSA-(SHA2|SHAKE)-(128s|128f|192s|192f|256s|256f)[-{hashAlgorithm}] (signature)"
+                },
+                {
+                    "name": "Falcon",
+                    "primitives": [
+                        "signature"
+                    ],
+                    "cyclonedx_pattern": "Falcon-(512|1024) (signature)"
+                },
+                {
+                    "name": "XMSS",
+                    "primitives": [
+                        "signature"
+                    ],
+                    "cyclonedx_pattern": "XMSS-(SHA2|SHAKE)[_{h}][_{nbits}] (signature); XMSSMT-(SHA2|SHAKE)[_{h}/{d}][_{nbits}] (signature); WOTSP-(SHA2|SHAKE)[_{nbits}] (signature)"
+                },
+                {
+                    "name": "LMS",
+                    "primitives": [
+                        "signature"
+                    ],
+                    "cyclonedx_pattern": "LMS[_(SHA256|SHAKE)][_M{bytesPerNode}][_H{treeHeight}] (signature); LMOTS[_(SHA256|SHAKE)][_N{hashOutputLength}][_W{winternitzParameter}] (signature); HSS[_L{levels}][(_<LMS>_<LMOTS>)+] (signature)"
+                },
+                {
+                    "name": "ML-KEM",
+                    "primitives": [
+                        "kem"
+                    ],
+                    "cyclonedx_pattern": "ML-KEM-(512|768|1024) (kem)"
+                },
+                {
+                    "name": "HQC",
+                    "primitives": [
+                        "kem"
+                    ],
+                    "cyclonedx_pattern": "HQC-(1|3|5) (kem)"
+                },
+                {
+                    "name": "FrodoKEM",
+                    "primitives": [
+                        "kem"
+                    ],
+                    "cyclonedx_pattern": "FrodoKEM-(640|976|1344)-(AES|SHAKE) (kem); eFrodoKEM-(640|976|1344)-(AES|SHAKE) (kem)"
+                },
+                {
+                    "name": "Classic-McEliece",
+                    "primitives": [
+                        "kem"
+                    ],
+                    "cyclonedx_pattern": "mceliece(348864|460896|6688128|6960119|8192128)[f] (kem); mceliece(460896|6688128|6960119|8192128)pc[f] (kem)"
+                },
+                {
+                    "name": "BIKE",
+                    "primitives": [
+                        "kem"
+                    ],
+                    "cyclonedx_pattern": "BIKE-L(1|3|5) (kem)"
+                },
+                {
+                    "name": "IKE-PRF",
+                    "primitives": [
+                        "kdf"
+                    ],
+                    "cyclonedx_pattern": "IKE_PRF_DERIVE[-{hashAlgorithm}] (kdf); IKE1_(PRF|Extended)_DERIVE[-{hashAlgorithm}] (kdf); IKE2_PRF_PLUS_DERIVE[-{hashAlgorithm}] (kdf)"
+                },
+                {
+                    "name": "ANSI-KDF",
+                    "primitives": [
+                        "kdf"
+                    ],
+                    "cyclonedx_pattern": "ANSI-KDF-X9.42[-{hashAlgorithm}] (kdf); ANSI-KDF-X9.63[-{hashAlgorithm}] (kdf)"
+                },
+                {
+                    "name": "SSH-KDF",
+                    "primitives": [
+                        "kdf"
+                    ],
+                    "cyclonedx_pattern": "SSH-KDF[-{hashAlgorithm}] (kdf)"
+                },
+                {
+                    "name": "TLS-PRF",
+                    "primitives": [
+                        "kdf"
+                    ],
+                    "cyclonedx_pattern": "TLS1-PRF[-RFC7627] (kdf); TLS12-PRF[-RFC7627][-{hashAlgorithm}] (kdf); TLS13-PRF[-{hashAlgorithm}] (kdf)"
+                },
+                {
+                    "name": "GOST",
+                    "primitives": [
+                        "block-cipher",
+                        "hash",
+                        "mac",
+                        "signature"
+                    ],
+                    "cyclonedx_pattern": "GOSTR3410 (signature); GOSTR3411 (hash); GOSTR3411_HMAC (mac); GOST28147[-{mode}][-{padding}] (block-cipher); GOST28147_MAC (mac); GOSTR3410-2012-(256|512) (signature); GOSTR3411-2012-(256|512) (hash)"
+                },
+                {
+                    "name": "SM2",
+                    "primitives": [
+                        "key-agreement",
+                        "public-key-encryption",
+                        "signature"
+                    ],
+                    "cyclonedx_pattern": "SM2[-256] (signature); SM2-(ENC|ENCRYPTION)[-256] (pke); SM2-(KEX|KEYEXCHANGE|KEY-EXCHANGE|KEYAGREE|KEY-AGREE|KEYAGREEMENT|KEY-AGREEMENT)[-256] (key-agree)"
+                },
+                {
+                    "name": "SM3",
+                    "primitives": [
+                        "hash"
+                    ],
+                    "cyclonedx_pattern": "SM3 (hash)"
+                },
+                {
+                    "name": "SM4",
+                    "primitives": [
+                        "aead",
+                        "block-cipher"
+                    ],
+                    "cyclonedx_pattern": "SM4[-(ECB|CBC|CFB|OFB|CTR|XTS)][-{padding}][-{ivlen}] (block-cipher); SM4-(GCM|CCM)[-{tagLength}][-{ivLength}] (ae)"
+                },
+                {
+                    "name": "SM9",
+                    "primitives": [
+                        "kem",
+                        "key-agreement",
+                        "signature"
+                    ],
+                    "cyclonedx_pattern": "SM9-(SIG|SIGNATURE) (signature); SM9-(KEX|KEYEXCHANGE|KEY-EXCHANGE|KEYAGREE|KEYAGREEMENT|KEY-AGREE|KEY-AGREEMENT) (key-agree); SM9-(KEM|KEYENCAPSULATION|KEY-ENCAPSULATION) (kem); SM9-(ENC|ENCRYPTION|P"
+                },
+                {
+                    "name": "SEED",
+                    "primitives": [
+                        "aead",
+                        "block-cipher"
+                    ],
+                    "cyclonedx_pattern": "SEED-128[-{mode}][-{padding}] (block-cipher); SEED-128[-{mode}][-{padding}]-HMAC[-{hashAlgorithm}][-{tagLength}] (ae); SEED-128-(CCM|GCM) (ae)"
+                },
+                {
+                    "name": "ARIA",
+                    "primitives": [
+                        "aead",
+                        "block-cipher"
+                    ],
+                    "cyclonedx_pattern": "ARIA-(128|192|256)[-{mode}][-{padding}] (block-cipher); ARIA-(128|192|256)[-{authmode}][-{padding}] (ae)"
+                },
+                {
+                    "name": "CAMELLIA",
+                    "primitives": [
+                        "aead",
+                        "block-cipher"
+                    ],
+                    "cyclonedx_pattern": "CAMELLIA-(128|192|256)[-{mode}][-{padding}] (block-cipher); CAMELLIA-(128|192|256)[-{authmode}][-{padding}] (ae)"
+                },
+                {
+                    "name": "Twofish",
+                    "primitives": [
+                        "block-cipher"
+                    ],
+                    "cyclonedx_pattern": "Twofish-(128|192|256)[-{mode}][-{padding}] (block-cipher)"
+                },
+                {
+                    "name": "Blowfish",
+                    "primitives": [
+                        "block-cipher"
+                    ],
+                    "cyclonedx_pattern": "Blowfish[-{keyLength}][-{mode}][-{padding}] (block-cipher)"
+                },
+                {
+                    "name": "Skipjack",
+                    "primitives": [
+                        "block-cipher"
+                    ],
+                    "cyclonedx_pattern": "Skipjack[-{mode}][-{padding}] (block-cipher)"
+                },
+                {
+                    "name": "SP800-108",
+                    "primitives": [
+                        "kdf"
+                    ],
+                    "cyclonedx_pattern": "SP800_108_(CounterKDF|FeedbackKDF|DoublePipelineKDF|KMAC)[-{prfFunction}][-{dkmLength}] (kdf)"
+                },
+                {
+                    "name": "SP800-56C",
+                    "primitives": [
+                        "kdf"
+                    ],
+                    "cyclonedx_pattern": "SP800_56C_OneStep[-{auxFunction}][-{dkmLength}] (kdf); SP800_56C_TwoStep_(CounterKDF|FeedbackKDF|DoublePipelineKDF)[-{auxFunction}][-{dkmLength}] (kdf)"
+                },
+                {
+                    "name": "BLAKE2",
+                    "primitives": [
+                        "hash",
+                        "mac"
+                    ],
+                    "cyclonedx_pattern": "BLAKE2b-(160|256|384|512) (hash); BLAKE2b-(160|256|384|512)-HMAC (mac); BLAKE2s-(160|256) (hash); BLAKE2s-(160|256)-HMAC (mac)"
+                },
+                {
+                    "name": "BLAKE3",
+                    "primitives": [
+                        "hash"
+                    ],
+                    "cyclonedx_pattern": "BLAKE3[-{outputLength}] (hash)"
+                },
+                {
+                    "name": "X3DH",
+                    "primitives": [
+                        "key-agreement"
+                    ],
+                    "cyclonedx_pattern": "X3DH[-{hashAlgorithm}] (key-agree)"
+                },
+                {
+                    "name": "BLS",
+                    "primitives": [
+                        "signature"
+                    ],
+                    "cyclonedx_pattern": "BLS(12-381|12-377|BN254) (signature); BLS[-{ellipticCurve}] (signature)"
+                },
+                {
+                    "name": "OPAQUE",
+                    "primitives": [
+                        "key-agreement"
+                    ],
+                    "cyclonedx_pattern": "OPAQUE-3DH[-{group}][-{hashAlgorithm}][-{ksf}][-{kdf}][-{mac}] (key-agree)"
+                },
+                {
+                    "name": "MILENAGE",
+                    "primitives": [
+                        "kdf",
+                        "mac"
+                    ],
+                    "cyclonedx_pattern": "MILENAGE[-MAC] (mac); MILENAGE[-KDF] (kdf)"
+                },
+                {
+                    "name": "SPAKE2",
+                    "primitives": [
+                        "key-agreement"
+                    ],
+                    "cyclonedx_pattern": "SPAKE2[-{group}][-{hashAlgorithm}][-{kdf}][-{mac}] (key-agree)"
+                },
+                {
+                    "name": "SPAKE2PLUS",
+                    "primitives": [
+                        "key-agreement"
+                    ],
+                    "cyclonedx_pattern": "SPAKE2+[-{group}][-{hashAlgorithm}][-{kdf}][-{mac}] (key-agree)"
+                },
+                {
+                    "name": "TUAK",
+                    "primitives": [
+                        "kdf",
+                        "mac"
+                    ],
+                    "cyclonedx_pattern": "TUAK[-MAC] (mac); TUAK[-KDF] (kdf)"
+                },
+                {
+                    "name": "ZUC",
+                    "primitives": [
+                        "mac",
+                        "stream-cipher"
+                    ],
+                    "cyclonedx_pattern": "128-EEA3 (stream-cipher); 128-EIA3 (mac)"
+                },
+                {
+                    "name": "SNOW3G",
+                    "primitives": [
+                        "mac",
+                        "stream-cipher"
+                    ],
+                    "cyclonedx_pattern": "128-EEA1 (stream-cipher); 128-EIA1 (mac)"
+                },
+                {
+                    "name": "3GPP-XOR",
+                    "primitives": [
+                        "kdf",
+                        "mac"
+                    ],
+                    "cyclonedx_pattern": "3GPP-XOR[-MAC] (mac); 3GPP-XOR[-KDF] (kdf)"
+                },
+                {
+                    "name": "MD2",
+                    "primitives": [
+                        "hash"
+                    ],
+                    "cyclonedx_pattern": "MD2 (hash)"
+                },
+                {
+                    "name": "MD4",
+                    "primitives": [
+                        "hash"
+                    ],
+                    "cyclonedx_pattern": "MD4 (hash)"
+                },
+                {
+                    "name": "MD5",
+                    "primitives": [
+                        "hash"
+                    ],
+                    "cyclonedx_pattern": "MD5 (hash)"
+                },
+                {
+                    "name": "RIPEMD",
+                    "primitives": [
+                        "hash"
+                    ],
+                    "cyclonedx_pattern": "RIPEMD-(128|160|256|320) (hash)"
+                },
+                {
+                    "name": "Whirlpool",
+                    "primitives": [
+                        "hash"
+                    ],
+                    "cyclonedx_pattern": "Whirlpool (hash)"
+                },
+                {
+                    "name": "Serpent",
+                    "primitives": [
+                        "block-cipher"
+                    ],
+                    "cyclonedx_pattern": "Serpent-(128|192|256)[-{mode}][-{padding}] (block-cipher)"
+                },
+                {
+                    "name": "CAST5",
+                    "primitives": [
+                        "block-cipher"
+                    ],
+                    "cyclonedx_pattern": "CAST5[-{keyLength}][-{mode}] (block-cipher)"
+                },
+                {
+                    "name": "CAST6",
+                    "primitives": [
+                        "block-cipher"
+                    ],
+                    "cyclonedx_pattern": "CAST6[-{keyLength}][-{mode}] (block-cipher)"
+                },
+                {
+                    "name": "RC5",
+                    "primitives": [
+                        "block-cipher"
+                    ],
+                    "cyclonedx_pattern": "RC5[-{keyLength}][-{mode}] (block-cipher)"
+                },
+                {
+                    "name": "RC6",
+                    "primitives": [
+                        "block-cipher"
+                    ],
+                    "cyclonedx_pattern": "RC6[-{keyLength}][-{mode}] (block-cipher)"
+                },
+                {
+                    "name": "HC",
+                    "primitives": [
+                        "stream-cipher"
+                    ],
+                    "cyclonedx_pattern": "HC-128 (stream-cipher); HC-256 (stream-cipher)"
+                },
+                {
+                    "name": "RABBIT",
+                    "primitives": [
+                        "stream-cipher"
+                    ],
+                    "cyclonedx_pattern": "RABBIT (stream-cipher)"
+                },
+                {
+                    "name": "Ascon",
+                    "primitives": [
+                        "aead",
+                        "hash",
+                        "xof"
+                    ],
+                    "cyclonedx_pattern": "Ascon-AEAD128 (ae); Ascon-Hash256 (hash); Ascon-XOF128 (xof); Ascon-CXOF128 (xof)"
+                },
+                {
+                    "name": "SipHash",
+                    "primitives": [
+                        "mac"
+                    ],
+                    "cyclonedx_pattern": "SipHash[-{compressionRounds}-{finalizationRounds}] (mac)"
+                },
+                {
+                    "name": "Argon2",
+                    "primitives": [
+                        "kdf"
+                    ],
+                    "cyclonedx_pattern": "Argon2(id|i|d)[-{memoryKiB}][-{passes}][-{parallelism}][-{saltLenBytes}][-{secretLenBytes}][-{associatedDataLenBytes}][-{tagLenBytes}] (kdf)"
+                },
+                {
+                    "name": "PBKDF1",
+                    "primitives": [
+                        "kdf"
+                    ],
+                    "cyclonedx_pattern": "PBKDF1[-{hashAlgorithm}][-{iterations}][-{dkLen}] (kdf)"
+                },
+                {
+                    "name": "PBKDF2",
+                    "primitives": [
+                        "kdf"
+                    ],
+                    "cyclonedx_pattern": "PBKDF2[-{hashAlgorithm}][-{iterations}][-{dkLen}] (kdf)"
+                },
+                {
+                    "name": "PBES1",
+                    "primitives": [
+                        "kdf",
+                        "block-cipher"
+                    ],
+                    "cyclonedx_pattern": "PBES1[-{encryptionAlgorithm}][-{hashAlgorithm}][-{dkLen}][-{iterations}] (other)",
+                    "note": "CycloneDX files this under 'other', which cryptogrep does not have. Proposed: a password-based KDF combined with a cipher. Pending approval."
+                },
+                {
+                    "name": "PBES2",
+                    "primitives": [
+                        "kdf",
+                        "block-cipher"
+                    ],
+                    "cyclonedx_pattern": "PBES2[-{encryptionAlgorithm}][-{prfFunction}][-{dkLen}][-{iterations}] (other)",
+                    "note": "CycloneDX files this under 'other', which cryptogrep does not have. Proposed: a password-based KDF combined with a cipher. Pending approval."
+                },
+                {
+                    "name": "PBMAC1",
+                    "primitives": [
+                        "mac"
+                    ],
+                    "cyclonedx_pattern": "PBMAC1[-{macAlgorithm}][-{hashAlgorithm}][-{iterations}][-{dkLen}] (mac)"
+                },
+                {
+                    "name": "bcrypt",
+                    "primitives": [
+                        "kdf"
+                    ],
+                    "cyclonedx_pattern": "bcrypt[-{cost}] (kdf)"
+                },
+                {
+                    "name": "scrypt",
+                    "primitives": [
+                        "kdf"
+                    ],
+                    "cyclonedx_pattern": "scrypt[-{N}][-{r}][-{p}][-{dkLen}] (kdf)"
+                },
+                {
+                    "name": "yescrypt",
+                    "primitives": [
+                        "kdf"
+                    ],
+                    "cyclonedx_pattern": "[{hashAlgorithm}-]yescrypt[-{N_log2}][-{r}][-{p}][-{t}] (kdf)"
+                },
+                {
+                    "name": "A5/1",
+                    "primitives": [
+                        "stream-cipher"
+                    ],
+                    "cyclonedx_pattern": "A5/1 (stream-cipher)"
+                },
+                {
+                    "name": "A5/2",
+                    "primitives": [
+                        "stream-cipher"
+                    ],
+                    "cyclonedx_pattern": "A5/2 (stream-cipher)"
+                },
+                {
+                    "name": "CMEA",
+                    "primitives": [
+                        "block-cipher"
+                    ],
+                    "cyclonedx_pattern": "CMEA (block-cipher)"
+                },
+                {
+                    "name": "Fortuna",
+                    "primitives": [
+                        "rng"
+                    ],
+                    "cyclonedx_pattern": "Fortuna[-{blockCipher}][-{hashAlgorithm}] (drbg)"
+                },
+                {
+                    "name": "Yarrow",
+                    "primitives": [
+                        "rng"
+                    ],
+                    "cyclonedx_pattern": "Yarrow[-{blockCipher}][-{hashAlgorithm}] (drbg)"
+                },
+                {
+                    "name": "CTR_DRBG",
+                    "primitives": [
+                        "rng"
+                    ],
+                    "cyclonedx_pattern": "CTR_DRBG[-{cipherAlgorithm}][-{keyLength}] (drbg)"
+                },
+                {
+                    "name": "Hash_DRBG",
+                    "primitives": [
+                        "rng"
+                    ],
+                    "cyclonedx_pattern": "Hash_DRBG[-{hashAlgorithm}] (drbg)"
+                },
+                {
+                    "name": "HMAC_DRBG",
+                    "primitives": [
+                        "rng"
+                    ],
+                    "cyclonedx_pattern": "HMAC_DRBG[-{hashAlgorithm}] (drbg)"
+                },
+                {
+                    "name": "CSPRNG",
+                    "primitives": [
+                        "rng"
+                    ],
+                    "cyclonedx_pattern": "CSPRNG (operating-system or library random generator)"
+                }
+            ]
+        }
+    },
+    "out_of_scope": {
+        "reason": "These depend on deployment, build or run time and cannot be determined from source code.",
+        "dimensions": [
+            "execution_environment",
+            "implementation_platform",
+            "certification_level",
+            "certificate_state",
+            "related_material_state"
+        ]
+    }
+}

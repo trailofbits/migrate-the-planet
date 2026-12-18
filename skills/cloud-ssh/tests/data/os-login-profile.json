@@ -1,0 +1,10 @@
+{
+  "name": "100000000000000000001",
+  "sshPublicKeys": {
+    "SHA256:F34nin7tcaYH6WR5LSWSfj6weFBPfBpuyUUoPFP9YjA": {
+      "key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAID1AF8PoQ4lakrcKp00bfrycmCzPLsSWjMDNVfEq9GYM cloud-replay@example.test",
+      "fingerprint": "SHA256:F34nin7tcaYH6WR5LSWSfj6weFBPfBpuyUUoPFP9YjA",
+      "name": "users/100000000000000000001/sshPublicKeys/SHA256:F34nin7tcaYH6WR5LSWSfj6weFBPfBpuyUUoPFP9YjA"
+    }
+  }
+}

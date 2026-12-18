@@ -1,0 +1,18 @@
+{
+  "kind": "admin#directory#users",
+  "users": [
+    {
+      "primaryEmail": "alice@example.test",
+      "sshPublicKeys": [
+        {
+          "key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdamAGCsQq31Uv+08lkBzoO4XLz2qYjJa8CGmj3B1Ea test-vector@example.test",
+          "fingerprint": "SHA256:bbXpuKG6zhzdmnxq256TlqzFBzRl2f6OOg722cYNbU8",
+          "expirationTimeUsec": "1800000000000000"
+        }
+      ]
+    },
+    {
+      "primaryEmail": "bob@example.test"
+    }
+  ]
+}

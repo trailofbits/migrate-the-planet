@@ -1,0 +1,15 @@
+{
+  "id": "github-ssh",
+  "kinds": [
+    "ssh-client",
+    "github-user",
+    "github-organization",
+    "github-endpoint",
+    "gitlab-user",
+    "gitlab-group",
+    "gitlab-project",
+    "gitlab-endpoint"
+  ],
+  "command": "scripts/collect.py",
+  "targetSchema": "schemas/targets.json"
+}

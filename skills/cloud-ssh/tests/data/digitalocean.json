@@ -1,0 +1,13 @@
+{
+  "ssh_keys": [
+    {
+      "name": "sam@example.test",
+      "id": 10001,
+      "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdamAGCsQq31Uv+08lkBzoO4XLz2qYjJa8CGmj3B1Ea test-vector@example.test"
+    }
+  ],
+  "links": {},
+  "meta": {
+    "total": 1
+  }
+}

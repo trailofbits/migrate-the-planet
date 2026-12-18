@@ -1,0 +1,23 @@
+{
+  "value": [
+    {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/test/providers/Microsoft.Compute/virtualMachines/build-vm",
+      "name": "build-vm",
+      "properties": {
+        "osProfile": {
+          "adminUsername": "azureadmin",
+          "linuxConfiguration": {
+            "ssh": {
+              "publicKeys": [
+                {
+                  "keyData": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdamAGCsQq31Uv+08lkBzoO4XLz2qYjJa8CGmj3B1Ea test-vector@example.test",
+                  "path": "/home/azureadmin/.ssh/authorized_keys"
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

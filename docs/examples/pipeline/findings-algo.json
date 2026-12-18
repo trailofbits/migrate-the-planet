@@ -1,0 +1,304 @@
+{
+  "schema": "mtp-findings/1",
+  "collector": "repository-collector",
+  "target": {
+    "id": "algo",
+    "kind": "github-repository",
+    "name": "trailofbits/algo",
+    "revision": "27ee51172727cc7bfc497d3a9dc414daca64f5cc",
+    "members": null
+  },
+  "uses": [
+    {
+      "id": "algo-ca-key",
+      "title": "CA certificate signing key generation",
+      "description": "Algo generates a secp384r1 elliptic curve CA signing key in `roles/strongswan/tasks/openssl.yml` as part of the strongSwan certificate authority setup.",
+      "assetType": "related-crypto-material",
+      "protocol": "x509",
+      "choice": "code",
+      "algorithms": [
+        {
+          "name": "ECDSA secp384r1",
+          "identifier": null,
+          "family": "ECDSA",
+          "primitive": "signature",
+          "operation": "generate-key",
+          "parameters": {
+            "curve": "secp384r1"
+          },
+          "condition": null
+        }
+      ],
+      "systems": [
+        {
+          "kind": "product",
+          "name": "strongSwan",
+          "feature": "certificate-signature",
+          "version": "unknown",
+          "supports": null
+        }
+      ],
+      "location": {
+        "kind": "path",
+        "values": [
+          "roles/strongswan/tasks/openssl.yml"
+        ]
+      },
+      "evidence": [
+        {
+          "id": "e1",
+          "location": "roles/strongswan/tasks/openssl.yml",
+          "line": 42,
+          "excerpt": "openssl_privatekey: type=ECC curve=secp384r1"
+        }
+      ]
+    },
+    {
+      "id": "algo-ike-group",
+      "title": "Server IKE SA key agreement",
+      "description": "The strongSwan server proposes the ECP384 group for IKE SA key agreement (`ike: aes256gcm16-prfsha512-ecp384!` in `roles/strongswan/defaults/main.yml`).",
+      "assetType": "algorithm",
+      "protocol": "ike",
+      "choice": "configuration",
+      "algorithms": [
+        {
+          "name": "ECDH secp384r1",
+          "identifier": null,
+          "family": "ECDH",
+          "primitive": "key-agreement",
+          "operation": "configure",
+          "parameters": {
+            "curve": "secp384r1"
+          },
+          "condition": null
+        }
+      ],
+      "systems": [
+        {
+          "kind": "product",
+          "name": "strongSwan",
+          "feature": "ike-key-exchange",
+          "version": "unknown",
+          "supports": null
+        }
+      ],
+      "location": {
+        "kind": "path",
+        "values": [
+          "roles/strongswan/defaults/main.yml"
+        ]
+      },
+      "evidence": [
+        {
+          "id": "e2",
+          "location": "roles/strongswan/defaults/main.yml",
+          "line": 12,
+          "excerpt": "ike: aes256gcm16-prfsha512-ecp384!"
+        }
+      ]
+    },
+    {
+      "id": "algo-esp",
+      "title": "ESP child SA proposal",
+      "description": "The strongSwan server proposes `esp: aes256gcm16-ecp384!`: AES-256-GCM traffic protection with ECP384 key exchange for perfect forward secrecy when child SAs are rekeyed.",
+      "assetType": "protocol",
+      "protocol": "ipsec",
+      "choice": "configuration",
+      "algorithms": [
+        {
+          "name": "AES-256-GCM",
+          "identifier": null,
+          "family": "AES",
+          "primitive": "aead",
+          "operation": "encrypt",
+          "parameters": {
+            "keyBits": 256
+          },
+          "condition": null
+        },
+        {
+          "name": "ECDH secp384r1",
+          "identifier": null,
+          "family": "ECDH",
+          "primitive": "key-agreement",
+          "operation": "configure",
+          "parameters": {
+            "curve": "secp384r1"
+          },
+          "condition": null
+        }
+      ],
+      "systems": [
+        {
+          "kind": "product",
+          "name": "strongSwan",
+          "feature": "ike-key-exchange",
+          "version": "unknown",
+          "supports": null
+        },
+        {
+          "kind": "product",
+          "name": "strongSwan",
+          "feature": "aead",
+          "version": "unknown",
+          "supports": null
+        }
+      ],
+      "location": {
+        "kind": "path",
+        "values": [
+          "roles/strongswan/defaults/main.yml"
+        ]
+      },
+      "evidence": [
+        {
+          "id": "e7",
+          "location": "roles/strongswan/defaults/main.yml",
+          "line": 13,
+          "excerpt": "esp: aes256gcm16-ecp384!"
+        }
+      ]
+    },
+    {
+      "id": "algo-wg-key",
+      "title": "WireGuard peer private key generation",
+      "description": "Algo generates an X25519 private key for each WireGuard peer with `wg genkey`.",
+      "assetType": "related-crypto-material",
+      "protocol": "wireguard",
+      "choice": "code",
+      "algorithms": [
+        {
+          "name": "X25519",
+          "identifier": null,
+          "family": "ECDH",
+          "primitive": "key-agreement",
+          "operation": "generate-key",
+          "parameters": {
+            "curve": "X25519"
+          },
+          "condition": null
+        }
+      ],
+      "systems": [],
+      "location": {
+        "kind": "path",
+        "values": [
+          "roles/wireguard/tasks/keys.yml"
+        ]
+      },
+      "evidence": [
+        {
+          "id": "e3",
+          "location": "roles/wireguard/tasks/keys.yml",
+          "line": 8,
+          "excerpt": "wg genkey"
+        }
+      ]
+    },
+    {
+      "id": "algo-ike-aead",
+      "title": "IKE SA authenticated encryption",
+      "description": "The strongSwan server default proposes AES-256-GCM to protect IKEv2 traffic.",
+      "assetType": "algorithm",
+      "protocol": "ike",
+      "choice": "configuration",
+      "algorithms": [
+        {
+          "name": "AES-256-GCM",
+          "identifier": null,
+          "family": "AES",
+          "primitive": "aead",
+          "operation": "encrypt",
+          "parameters": {
+            "keyBits": 256
+          },
+          "condition": null
+        }
+      ],
+      "systems": [],
+      "location": {
+        "kind": "path",
+        "values": [
+          "roles/strongswan/defaults/main.yml"
+        ]
+      },
+      "evidence": [
+        {
+          "id": "e4",
+          "location": "roles/strongswan/defaults/main.yml",
+          "line": 12,
+          "excerpt": "ike: aes256gcm16-prfsha512-ecp384!"
+        }
+      ]
+    },
+    {
+      "id": "algo-wg-psk",
+      "title": "WireGuard preshared material",
+      "description": "Algo generates a pre-shared key for each WireGuard peer with `wg genpsk`.",
+      "assetType": "related-crypto-material",
+      "protocol": "wireguard",
+      "choice": "code",
+      "algorithms": [],
+      "systems": [],
+      "location": {
+        "kind": "path",
+        "values": [
+          "roles/wireguard/tasks/keys.yml"
+        ]
+      },
+      "evidence": [
+        {
+          "id": "e5",
+          "location": "roles/wireguard/tasks/keys.yml",
+          "line": 21,
+          "excerpt": "wg genpsk"
+        }
+      ]
+    },
+    {
+      "id": "algo-ssh-key",
+      "title": "Ansible SSH deployment key generation",
+      "description": "The playbook `playbooks/cloud-pre.yml` generates an Ed25519 key that Ansible uses to log in to new servers.",
+      "assetType": "related-crypto-material",
+      "protocol": "ssh",
+      "choice": "code",
+      "algorithms": [
+        {
+          "name": "Ed25519",
+          "identifier": null,
+          "family": "EdDSA",
+          "primitive": "signature",
+          "operation": "generate-key",
+          "parameters": {
+            "curve": "Ed25519"
+          },
+          "condition": null
+        }
+      ],
+      "systems": [
+        {
+          "kind": "product",
+          "name": "OpenSSH",
+          "feature": "signature",
+          "version": "unknown",
+          "supports": null
+        }
+      ],
+      "location": {
+        "kind": "path",
+        "values": [
+          "playbooks/cloud-pre.yml"
+        ]
+      },
+      "evidence": [
+        {
+          "id": "e6",
+          "location": "playbooks/cloud-pre.yml",
+          "line": 30,
+          "excerpt": "openssh_keypair: type=ed25519"
+        }
+      ]
+    }
+  ],
+  "gaps": []
+}

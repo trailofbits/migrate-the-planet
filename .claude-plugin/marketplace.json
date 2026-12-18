@@ -1,0 +1,14 @@
+{
+  "name": "migrate-the-planet",
+  "description": "Post-quantum migration inventory and assessment skills from Trail of Bits.",
+  "owner": {
+    "name": "Trail of Bits"
+  },
+  "plugins": [
+    {
+      "name": "migrate-the-planet",
+      "source": "./",
+      "description": "Inventory cryptographic uses in repositories, GitHub and GitLab accounts, cloud SSH key inventories, and SSH endpoints, then assess post-quantum migration paths."
+    }
+  ]
+}

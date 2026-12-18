@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mtp-repository-names/1",
+  "title": "Model reply canonicalizing system names",
+  "description": "The collector sets names.required and names.propertyNames.enum to the names it sent.",
+  "type": "object",
+  "required": [
+    "names"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "names": {
+      "type": "object",
+      "required": [],
+      "propertyNames": {
+        "enum": []
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  }
+}

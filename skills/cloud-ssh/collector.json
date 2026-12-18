@@ -1,0 +1,12 @@
+{
+  "id": "cloud-ssh",
+  "kinds": [
+    "gcp-os-login-profile",
+    "gcp-ssh-directory",
+    "aws-ssh-inventory",
+    "azure-ssh-inventory",
+    "digitalocean-ssh-inventory"
+  ],
+  "command": "scripts/collect.py",
+  "targetSchema": "schemas/targets.json"
+}

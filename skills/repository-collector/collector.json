@@ -1,0 +1,1 @@
+{"id": "repository-collector", "kinds": ["github-repository", "local-repository"], "command": "scripts/collect.py", "targetSchema": "schemas/targets.json"}

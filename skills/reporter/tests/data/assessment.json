@@ -1,0 +1,831 @@
+{
+  "schema": "mtp-assessment/1",
+  "date": "2026-12-10",
+  "dateText": "December 10, 2026",
+  "githubSshKeyExchange": {
+    "title": "Check hybrid key exchange on each machine",
+    "introduction": "Account keys cannot show which key exchange your client negotiates. Run this on each machine you use for GitHub over SSH.",
+    "checkCommand": "ssh -S none -vT git@github.com 2>&1 | grep 'kex: algorithm:'",
+    "confirmation": "A name starting with `mlkem768x25519-` or `sntrup761x25519-` confirms hybrid key exchange for that connection.",
+    "configurationIntro": "To require a hybrid method, add this setting to `~/.ssh/config` above any `Host *` block, then rerun the check.",
+    "configuration": "Host github.com\n    KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512"
+  },
+  "targets": [
+    {
+      "group": "Repositories",
+      "entries": [
+        {
+          "name": "trailofbits/algo",
+          "revision": "27ee51172727cc7bfc497d3a9dc414daca64f5cc"
+        }
+      ]
+    },
+    {
+      "group": "GitHub users",
+      "entries": [
+        {
+          "name": "example-user",
+          "revision": null
+        }
+      ]
+    },
+    {
+      "group": "GitHub organizations",
+      "entries": [
+        {
+          "name": "example-org",
+          "revision": null
+        }
+      ]
+    },
+    {
+      "group": "SSH clients",
+      "entries": [
+        {
+          "name": "~/.ssh/config (github.com)",
+          "revision": null
+        }
+      ]
+    }
+  ],
+  "summary": [
+    [
+      {
+        "text": "This assessment identified five uses of cryptography that are not post-quantum secure and require migration. Additionally, the review identified one use of cryptography where the algorithm could not be determined (`roles/wireguard/tasks/keys.yml`).",
+        "url": null
+      }
+    ],
+    [
+      {
+        "text": "We generally recommend teams to start migrating the use of classical key agreement algorithms to post-quantum alternatives to mitigate ",
+        "url": null
+      },
+      {
+        "text": "harvest-now decrypt-later",
+        "url": "https://en.wikipedia.org/wiki/Harvest_now,_decrypt_later"
+      },
+      {
+        "text": " attacks. In light of recent recommendations from the US government, we also recommend teams to move away from 256-bit elliptic curves even when no post-quantum alternative exists.",
+        "url": null
+      }
+    ]
+  ],
+  "uses": [
+    {
+      "id": "algo-ca-key",
+      "title": "CA certificate signing key generation",
+      "postQuantum": "No",
+      "migration": "Yes",
+      "algorithms": "secp384r1",
+      "target": "trailofbits/algo",
+      "locationLabel": "Path",
+      "locations": [
+        "roles/strongswan/tasks/openssl.yml"
+      ],
+      "description": "Algo generates a secp384r1 elliptic curve CA signing key in `roles/strongswan/tasks/openssl.yml` as part of the strongSwan certificate authority setup. This key is not post-quantum secure and needs to be migrated.",
+      "recommendation": "strongSwan 6.2.0 supports ML-DSA X.509 certificates ([strongSwan 6.2.0 release notes](https://github.com/strongswan/strongswan/releases/tag/6.2.0)). Upgrade strongSwan to version 6.2.0 and change `roles/strongswan/tasks/openssl.yml` to generate an ML-DSA-65 CA signing key.",
+      "tables": [],
+      "basis": {
+        "alternatives": [
+          {
+            "name": "secp384r1",
+            "family": "ECDSA",
+            "postQuantum": "no",
+            "reference": "families/ECDSA",
+            "strengthBits": 192,
+            "primitive": "signature"
+          }
+        ],
+        "paths": [
+          {
+            "primitive": "signature",
+            "requiredBits": 192,
+            "systems": [
+              {
+                "kind": "product",
+                "name": "strongSwan",
+                "feature": "certificate-signature",
+                "version": "unknown",
+                "source": "answers/0",
+                "options": [
+                  "ML-DSA-44",
+                  "ML-DSA-65",
+                  "ML-DSA-87"
+                ]
+              }
+            ],
+            "options": [
+              "ML-DSA-44",
+              "ML-DSA-65",
+              "ML-DSA-87"
+            ],
+            "selected": "ML-DSA-65",
+            "upgrade": {
+              "system": "strongSwan",
+              "version": "6.2.0"
+            }
+          }
+        ]
+      },
+      "cbom": {
+        "target": {
+          "id": "algo",
+          "kind": "github-repository",
+          "name": "trailofbits/algo"
+        },
+        "assetType": "related-crypto-material",
+        "protocol": "x509",
+        "algorithms": [
+          {
+            "name": "secp384r1",
+            "identifier": null,
+            "family": "ECDSA",
+            "primitive": "signature",
+            "operation": "generate-key",
+            "parameters": {
+              "curve": "secp384r1"
+            },
+            "condition": null
+          }
+        ],
+        "evidence": [
+          {
+            "id": "e1",
+            "location": "roles/strongswan/tasks/openssl.yml",
+            "line": 42,
+            "excerpt": "openssl_privatekey: type=ECC curve=secp384r1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "algo-ike-group",
+      "title": "Server IKE SA key agreement",
+      "postQuantum": "No",
+      "migration": "Yes",
+      "algorithms": "ECP384",
+      "target": "trailofbits/algo",
+      "locationLabel": "Path",
+      "locations": [
+        "roles/strongswan/defaults/main.yml"
+      ],
+      "description": "The strongSwan server proposes the ECP384 group for IKE SA key agreement (`ike: aes256gcm16-prfsha512-ecp384!` in `roles/strongswan/defaults/main.yml`). This algorithm is not post-quantum secure and needs to be migrated.",
+      "recommendation": "strongSwan 6.0.0 supports ML-KEM for IKEv2 key exchange. Upgrade strongSwan to version 6.0.0 and propose `mlkem768` for IKE SA key agreement.",
+      "tables": [],
+      "basis": {
+        "alternatives": [
+          {
+            "name": "ECP384",
+            "family": "ECDH",
+            "postQuantum": "no",
+            "reference": "families/ECDH",
+            "strengthBits": 192,
+            "primitive": "key-agreement"
+          }
+        ],
+        "paths": [
+          {
+            "primitive": "key-agreement",
+            "requiredBits": 192,
+            "systems": [
+              {
+                "kind": "product",
+                "name": "strongSwan",
+                "feature": "ike-key-exchange",
+                "version": "unknown",
+                "source": "answers/1",
+                "options": [
+                  "ML-KEM-512",
+                  "ML-KEM-768",
+                  "ML-KEM-1024"
+                ]
+              },
+              {
+                "kind": "protocol",
+                "name": "ike",
+                "feature": "key-agreement",
+                "version": null,
+                "source": "systems/0",
+                "options": [
+                  "ML-KEM-512",
+                  "ML-KEM-768",
+                  "ML-KEM-1024"
+                ]
+              }
+            ],
+            "options": [
+              "ML-KEM-512",
+              "ML-KEM-768",
+              "ML-KEM-1024"
+            ],
+            "selected": "mlkem768",
+            "upgrade": {
+              "system": "strongSwan",
+              "version": "6.0.0"
+            }
+          }
+        ]
+      },
+      "cbom": {
+        "target": {
+          "id": "algo",
+          "kind": "github-repository",
+          "name": "trailofbits/algo"
+        },
+        "assetType": "algorithm",
+        "protocol": "ike",
+        "algorithms": [
+          {
+            "name": "ECP384",
+            "identifier": "ecp384",
+            "family": "ECDH",
+            "primitive": "key-agreement",
+            "operation": "configure",
+            "parameters": {
+              "curve": "secp384r1"
+            },
+            "condition": null
+          }
+        ],
+        "evidence": [
+          {
+            "id": "e2",
+            "location": "roles/strongswan/defaults/main.yml",
+            "line": 12,
+            "excerpt": "ike: aes256gcm16-prfsha512-ecp384!"
+          }
+        ]
+      }
+    },
+    {
+      "id": "algo-esp",
+      "title": "ESP child SA proposal",
+      "postQuantum": "No",
+      "migration": "Yes",
+      "algorithms": "AES-256-GCM, ECP384",
+      "target": "trailofbits/algo",
+      "locationLabel": "Path",
+      "locations": [
+        "roles/strongswan/defaults/main.yml"
+      ],
+      "description": "The strongSwan server proposes `esp: aes256gcm16-ecp384!`: AES-256-GCM traffic protection with ECP384 key exchange for perfect forward secrecy when child SAs are rekeyed. ECP384 is not post-quantum secure and needs to be migrated.",
+      "recommendation": "strongSwan 6.0.0 supports ML-KEM for IKEv2 key exchange. Upgrade strongSwan to version 6.0.0 and add `mlkem768` to the `esp` proposal in `roles/strongswan/defaults/main.yml`.",
+      "tables": [],
+      "basis": {
+        "alternatives": [
+          {
+            "name": "AES-256-GCM",
+            "family": "AES",
+            "postQuantum": "yes",
+            "reference": "families/AES",
+            "strengthBits": null,
+            "primitive": "aead"
+          },
+          {
+            "name": "ECP384",
+            "family": "ECDH",
+            "postQuantum": "no",
+            "reference": "families/ECDH",
+            "strengthBits": 192,
+            "primitive": "key-agreement"
+          }
+        ],
+        "paths": [
+          {
+            "primitive": "key-agreement",
+            "requiredBits": 192,
+            "systems": [
+              {
+                "kind": "product",
+                "name": "strongSwan",
+                "feature": "ike-key-exchange",
+                "version": "unknown",
+                "source": "answers/1",
+                "options": [
+                  "ML-KEM-512",
+                  "ML-KEM-768",
+                  "ML-KEM-1024"
+                ]
+              },
+              {
+                "kind": "protocol",
+                "name": "ike",
+                "feature": "key-agreement",
+                "version": null,
+                "source": "systems/0",
+                "options": [
+                  "ML-KEM-512",
+                  "ML-KEM-768",
+                  "ML-KEM-1024"
+                ]
+              }
+            ],
+            "options": [
+              "ML-KEM-512",
+              "ML-KEM-768",
+              "ML-KEM-1024"
+            ],
+            "selected": "mlkem768",
+            "upgrade": {
+              "system": "strongSwan",
+              "version": "6.0.0"
+            }
+          }
+        ]
+      },
+      "cbom": {
+        "target": {
+          "id": "algo",
+          "kind": "github-repository",
+          "name": "trailofbits/algo"
+        },
+        "assetType": "protocol",
+        "protocol": "ipsec",
+        "algorithms": [
+          {
+            "name": "AES-256-GCM",
+            "identifier": "aes256gcm16",
+            "family": "AES",
+            "primitive": "aead",
+            "operation": "encrypt",
+            "parameters": {
+              "keyBits": 256
+            },
+            "condition": null
+          },
+          {
+            "name": "ECP384",
+            "identifier": "ecp384",
+            "family": "ECDH",
+            "primitive": "key-agreement",
+            "operation": "configure",
+            "parameters": {
+              "curve": "secp384r1"
+            },
+            "condition": null
+          }
+        ],
+        "evidence": [
+          {
+            "id": "e7",
+            "location": "roles/strongswan/defaults/main.yml",
+            "line": 13,
+            "excerpt": "esp: aes256gcm16-ecp384!"
+          }
+        ]
+      }
+    },
+    {
+      "id": "algo-ike-aead",
+      "title": "IKE SA authenticated encryption",
+      "postQuantum": "Yes",
+      "migration": "N/A",
+      "algorithms": "AES-256-GCM",
+      "target": "trailofbits/algo",
+      "locationLabel": "Path",
+      "locations": [
+        "roles/strongswan/defaults/main.yml"
+      ],
+      "description": "The strongSwan server default proposes AES-256-GCM to protect IKEv2 traffic. This algorithm is already post-quantum secure and does not need to be migrated.",
+      "recommendation": null,
+      "tables": [],
+      "basis": {
+        "alternatives": [
+          {
+            "name": "AES-256-GCM",
+            "family": "AES",
+            "postQuantum": "yes",
+            "reference": "families/AES",
+            "strengthBits": null,
+            "primitive": "aead"
+          }
+        ],
+        "paths": []
+      },
+      "cbom": {
+        "target": {
+          "id": "algo",
+          "kind": "github-repository",
+          "name": "trailofbits/algo"
+        },
+        "assetType": "algorithm",
+        "protocol": "ike",
+        "algorithms": [
+          {
+            "name": "AES-256-GCM",
+            "identifier": "aes256gcm16",
+            "family": "AES",
+            "primitive": "aead",
+            "operation": "encrypt",
+            "parameters": {
+              "keyBits": 256
+            },
+            "condition": null
+          }
+        ],
+        "evidence": [
+          {
+            "id": "e4",
+            "location": "roles/strongswan/defaults/main.yml",
+            "line": 12,
+            "excerpt": "ike: aes256gcm16-prfsha512-ecp384!"
+          }
+        ]
+      }
+    },
+    {
+      "id": "algo-wg-psk",
+      "title": "WireGuard preshared material",
+      "postQuantum": "Unknown",
+      "migration": "Unknown",
+      "algorithms": "Unknown",
+      "target": "trailofbits/algo",
+      "locationLabel": "Path",
+      "locations": [
+        "roles/wireguard/tasks/keys.yml"
+      ],
+      "description": "Algo supports pre-shared keys for WireGuard peers. The algorithm could not be determined, and it is unknown if migration is required.",
+      "recommendation": "Manually review `roles/wireguard/tasks/keys.yml` to determine if non-post-quantum keys or algorithms could be used, and migrate to post-quantum alternatives if required.",
+      "tables": [],
+      "basis": {
+        "alternatives": [],
+        "paths": []
+      },
+      "cbom": {
+        "target": {
+          "id": "algo",
+          "kind": "github-repository",
+          "name": "trailofbits/algo"
+        },
+        "assetType": "related-crypto-material",
+        "protocol": "wireguard",
+        "algorithms": [],
+        "evidence": [
+          {
+            "id": "e5",
+            "location": "roles/wireguard/tasks/keys.yml",
+            "line": 21,
+            "excerpt": "wg genpsk"
+          }
+        ]
+      }
+    },
+    {
+      "id": "example-user-signing-1",
+      "title": "GitHub P-256 signing key",
+      "postQuantum": "No",
+      "migration": "No",
+      "algorithms": "secp256r1",
+      "target": "GitHub",
+      "locationLabel": "User",
+      "locations": [
+        "example-user"
+      ],
+      "description": "The GitHub user example-user has configured a P-256 Git commit signing key. This key is not post-quantum secure and needs to be migrated. However, GitHub does not support post-quantum SSH signing keys for Git commit signing.",
+      "recommendation": null,
+      "tables": [],
+      "basis": {
+        "alternatives": [
+          {
+            "name": "secp256r1",
+            "family": "ECDSA",
+            "postQuantum": "no",
+            "reference": "families/ECDSA",
+            "strengthBits": 128,
+            "primitive": "signature"
+          }
+        ],
+        "paths": [
+          {
+            "primitive": "signature",
+            "requiredBits": 128,
+            "systems": [
+              {
+                "kind": "service",
+                "name": "GitHub",
+                "feature": "git-commit-signing",
+                "version": null,
+                "source": "answers/2",
+                "options": []
+              }
+            ],
+            "options": [],
+            "selected": null,
+            "upgrade": null
+          }
+        ]
+      },
+      "cbom": {
+        "target": {
+          "id": "example-user",
+          "kind": "github-user",
+          "name": "example-user"
+        },
+        "assetType": "related-crypto-material",
+        "protocol": "ssh",
+        "algorithms": [
+          {
+            "name": "secp256r1",
+            "identifier": "ecdsa-sha2-nistp256",
+            "family": "ECDSA",
+            "primitive": "signature",
+            "operation": "sign",
+            "parameters": {
+              "curve": "secp256r1"
+            },
+            "condition": null
+          }
+        ],
+        "evidence": [
+          {
+            "id": "k1",
+            "location": "https://api.github.com/users/example-user/ssh_signing_keys",
+            "line": null,
+            "excerpt": "ecdsa-sha2-nistp256 AAAAE2VjZHNh..."
+          }
+        ]
+      }
+    },
+    {
+      "id": "client-kex",
+      "title": "Client key exchange for github.com",
+      "postQuantum": "No",
+      "migration": "Yes",
+      "algorithms": "curve25519-sha256",
+      "target": "~/.ssh/config (github.com)",
+      "locationLabel": "Host",
+      "locations": [
+        "github.com"
+      ],
+      "description": "The OpenSSH client negotiated curve25519-sha256 with github.com:22. This algorithm is not post-quantum secure and needs to be migrated.",
+      "recommendation": "OpenSSH 9.9 and GitHub support `mlkem768x25519-sha256` for SSH key exchange. Upgrade OpenSSH to version 9.9 and prefer `mlkem768x25519-sha256` for github.com.",
+      "tables": [],
+      "basis": {
+        "alternatives": [
+          {
+            "name": "curve25519-sha256",
+            "family": "ECDH",
+            "postQuantum": "no",
+            "reference": "families/ECDH",
+            "strengthBits": 128,
+            "primitive": "key-agreement"
+          }
+        ],
+        "paths": [
+          {
+            "primitive": "key-agreement",
+            "requiredBits": 128,
+            "systems": [
+              {
+                "kind": "product",
+                "name": "OpenSSH",
+                "feature": "key-agreement",
+                "version": "9.6",
+                "source": "answers/3",
+                "options": [
+                  "mlkem768x25519-sha256",
+                  "sntrup761x25519-sha512"
+                ]
+              },
+              {
+                "kind": "service",
+                "name": "GitHub",
+                "feature": "ssh-key-exchange",
+                "version": null,
+                "source": "observed",
+                "options": [
+                  "mlkem768x25519-sha256",
+                  "sntrup761x25519-sha512"
+                ]
+              }
+            ],
+            "options": [
+              "mlkem768x25519-sha256",
+              "sntrup761x25519-sha512"
+            ],
+            "selected": "mlkem768x25519-sha256",
+            "upgrade": {
+              "system": "OpenSSH",
+              "version": "9.9"
+            }
+          }
+        ]
+      },
+      "cbom": {
+        "target": {
+          "id": "laptop",
+          "kind": "ssh-client",
+          "name": "~/.ssh/config (github.com)"
+        },
+        "assetType": "algorithm",
+        "protocol": "ssh",
+        "algorithms": [
+          {
+            "name": "curve25519-sha256",
+            "identifier": "curve25519-sha256",
+            "family": "ECDH",
+            "primitive": "key-agreement",
+            "operation": "configure",
+            "parameters": {
+              "curve": "X25519"
+            },
+            "condition": null
+          }
+        ],
+        "evidence": [
+          {
+            "id": "p1",
+            "location": "ssh -G github.com",
+            "line": null,
+            "excerpt": "kexalgorithms curve25519-sha256,ecdh-sha2-nistp256"
+          },
+          {
+            "id": "p2",
+            "location": "github.com:22 KEXINIT",
+            "line": null,
+            "excerpt": "mlkem768x25519-sha256,sntrup761x25519-sha512,curve25519-sha256"
+          }
+        ]
+      }
+    },
+    {
+      "id": "example-org-ssh-keys",
+      "title": "example-org SSH keys registered with GitHub",
+      "postQuantum": "No",
+      "migration": "No",
+      "algorithms": "GitHub SSH keys",
+      "target": "GitHub",
+      "locationLabel": "Organization",
+      "locations": [
+        "example-org"
+      ],
+      "description": "The following tables list the SSH keys registered for authentication or commit signing together with their post-quantum migration status. If a post-quantum migration path is not available, we recommend migrating to elliptic curve algorithms with a bit-level security greater than 128 (i.e. 384-bit or 521-bit keys).",
+      "recommendation": "Replace weak keys by generating a new key using `ssh-keygen -t ecdsa -b 521 -f ~/.ssh/github_p521`, and then registering the public key with GitHub for the corresponding role (authentication or commit signing).",
+      "tables": [
+        {
+          "title": "Authentication keys",
+          "columns": [
+            "Username",
+            "Currently used",
+            "Suggested replacement"
+          ],
+          "rows": [
+            [
+              "`example-member-a`",
+              "`ssh-rsa`",
+              "`ecdsa-sha2-nistp521`"
+            ],
+            [
+              "`example-member-a`",
+              "`ssh-ed25519`",
+              "`ecdsa-sha2-nistp521`"
+            ],
+            [
+              "`example-member-b`",
+              "`ecdsa-sha2-nistp384`",
+              "No change"
+            ]
+          ]
+        },
+        {
+          "title": "Signing keys",
+          "columns": [
+            "Username",
+            "Currently used",
+            "Suggested replacement"
+          ],
+          "rows": [
+            [
+              "`example-member-b`",
+              "`ssh-ed25519`",
+              "`ecdsa-sha2-nistp521`"
+            ]
+          ]
+        }
+      ],
+      "basis": {
+        "alternatives": [
+          {
+            "name": "RSA-4096",
+            "family": "RSA",
+            "postQuantum": "no",
+            "reference": "families/RSA",
+            "strengthBits": 152,
+            "primitive": "signature"
+          },
+          {
+            "name": "Ed25519",
+            "family": "EdDSA",
+            "postQuantum": "no",
+            "reference": "families/EdDSA",
+            "strengthBits": 128,
+            "primitive": "signature"
+          },
+          {
+            "name": "secp384r1",
+            "family": "ECDSA",
+            "postQuantum": "no",
+            "reference": "families/ECDSA",
+            "strengthBits": 192,
+            "primitive": "signature"
+          }
+        ],
+        "paths": [
+          {
+            "primitive": "signature",
+            "requiredBits": 128,
+            "systems": [
+              {
+                "kind": "service",
+                "name": "GitHub",
+                "feature": "ssh-authentication",
+                "version": null,
+                "source": "answers/2",
+                "options": []
+              },
+              {
+                "kind": "service",
+                "name": "GitHub",
+                "feature": "git-commit-signing",
+                "version": null,
+                "source": "answers/2",
+                "options": []
+              }
+            ],
+            "options": [],
+            "selected": null,
+            "upgrade": null
+          }
+        ]
+      },
+      "cbom": {
+        "target": {
+          "id": "example-org",
+          "kind": "github-organization",
+          "name": "example-org"
+        },
+        "assetType": "related-crypto-material",
+        "protocol": "ssh",
+        "algorithms": [
+          {
+            "name": "RSA-4096",
+            "identifier": "ssh-rsa",
+            "family": "RSA",
+            "primitive": "signature",
+            "operation": "sign",
+            "parameters": {
+              "keyBits": 4096
+            },
+            "condition": null
+          },
+          {
+            "name": "Ed25519",
+            "identifier": "ssh-ed25519",
+            "family": "EdDSA",
+            "primitive": "signature",
+            "operation": "sign",
+            "parameters": {},
+            "condition": null
+          },
+          {
+            "name": "secp384r1",
+            "identifier": "ecdsa-sha2-nistp384",
+            "family": "ECDSA",
+            "primitive": "signature",
+            "operation": "sign",
+            "parameters": {
+              "curve": "secp384r1"
+            },
+            "condition": null
+          }
+        ],
+        "evidence": [
+          {
+            "id": "k3",
+            "location": "https://api.github.com/users/example-member-a/keys",
+            "line": null,
+            "excerpt": "ssh-rsa AAAAB3NzaC1yc2E..."
+          },
+          {
+            "id": "k4",
+            "location": "https://api.github.com/users/example-member-a/keys",
+            "line": null,
+            "excerpt": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5..."
+          },
+          {
+            "id": "k5",
+            "location": "https://api.github.com/users/example-member-b/keys",
+            "line": null,
+            "excerpt": "ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQ..."
+          },
+          {
+            "id": "k6",
+            "location": "https://api.github.com/users/example-member-b/ssh_signing_keys",
+            "line": null,
+            "excerpt": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5..."
+          }
+        ]
+      }
+    }
+  ]
+}

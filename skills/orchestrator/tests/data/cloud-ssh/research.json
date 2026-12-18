@@ -1,0 +1,82 @@
+{
+  "schema": "mtp-research/1",
+  "date": "2026-12-15",
+  "answers": [
+    {
+      "kind": "service",
+      "name": "Google Cloud OS Login",
+      "feature": "ssh-authentication",
+      "status": "unsupported",
+      "options": [],
+      "note": "Google documents importing OpenSSH public keys for OS Login. The reviewed documentation establishes no post-quantum user authentication key for this workflow.",
+      "watch": {
+        "title": "Add SSH keys to VMs",
+        "url": "https://docs.cloud.google.com/compute/docs/connect/add-ssh-keys#add-keys-to-os-login"
+      },
+      "sources": [
+        {
+          "title": "Add SSH keys to VMs",
+          "url": "https://docs.cloud.google.com/compute/docs/connect/add-ssh-keys#add-keys-to-os-login",
+          "quote": "VMs that use OS Login accept SSH keys that are associated with your Google Account."
+        }
+      ]
+    },
+    {
+      "kind": "service",
+      "name": "Amazon EC2",
+      "feature": "ssh-authentication",
+      "status": "unsupported",
+      "options": [],
+      "note": "EC2 documents RSA and Ed25519 for its key-pair workflow.",
+      "watch": {
+        "title": "Create a key pair for your Amazon EC2 instance",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/create-key-pairs.html"
+      },
+      "sources": [
+        {
+          "title": "Create a key pair for your Amazon EC2 instance",
+          "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/create-key-pairs.html",
+          "quote": "For Key pair type, choose either RSA or ED25519."
+        }
+      ]
+    },
+    {
+      "kind": "service",
+      "name": "DigitalOcean Droplets",
+      "feature": "ssh-authentication",
+      "status": "unsupported",
+      "options": [],
+      "note": "The reviewed DigitalOcean team key documentation establishes no post-quantum replacement key.",
+      "watch": {
+        "title": "How to Manage SSH Public Keys on DigitalOcean Teams",
+        "url": "https://docs.digitalocean.com/platform/teams/how-to/upload-ssh-keys/"
+      },
+      "sources": [
+        {
+          "title": "How to Manage SSH Public Keys on DigitalOcean Teams",
+          "url": "https://docs.digitalocean.com/platform/teams/how-to/upload-ssh-keys/",
+          "quote": "When you add public SSH keys to DigitalOcean teams, you can automatically add them to new Droplets during creation."
+        }
+      ]
+    },
+    {
+      "kind": "service",
+      "name": "Azure Virtual Machines",
+      "feature": "ssh-authentication",
+      "status": "unsupported",
+      "options": [],
+      "note": "The reviewed Azure provisioning documentation establishes no post-quantum replacement key.",
+      "watch": {
+        "title": "Detailed steps to create an SSH key pair",
+        "url": "https://learn.microsoft.com/en-us/azure/virtual-machines/linux/create-ssh-keys-detailed"
+      },
+      "sources": [
+        {
+          "title": "Detailed steps to create an SSH key pair",
+          "url": "https://learn.microsoft.com/en-us/azure/virtual-machines/linux/create-ssh-keys-detailed",
+          "quote": "If you aren't familiar with the format of an SSH public key, you can see your public key by running cat as follows"
+        }
+      ]
+    }
+  ]
+}

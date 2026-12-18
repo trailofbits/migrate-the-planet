@@ -1,0 +1,414 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mtp-repository-review/1",
+  "title": "Model reply during a repository review",
+  "description": "Either an inspection request or the final answer for one batch of leads. Vocabulary fields are free spellings; the collector maps them.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/inspect"
+    },
+    {
+      "$ref": "#/$defs/answer"
+    }
+  ],
+  "$defs": {
+    "inspect": {
+      "type": "object",
+      "required": [
+        "inspect",
+        "notes"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "inspect": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "action",
+                  "path"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "action": {
+                    "const": "read"
+                  },
+                  "path": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "start": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "end": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "action",
+                  "text"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "action": {
+                    "const": "search"
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "prefix": {
+                    "type": "string"
+                  },
+                  "offset": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "action",
+                  "text"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "action": {
+                    "const": "paths"
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "offset": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "action",
+                  "path",
+                  "line"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "action": {
+                    "const": "related"
+                  },
+                  "path": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "line": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 4000,
+          "description": "What the model has learned so far, with the exact excerpts it may cite; earlier inspection results are not sent again."
+        }
+      }
+    },
+    "answer": {
+      "type": "object",
+      "required": [
+        "leads",
+        "uses"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "leads": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "status",
+              "reason"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "status": {
+                "enum": [
+                  "used",
+                  "dismissed",
+                  "unresolved"
+                ]
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "uses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/use"
+          }
+        }
+      }
+    },
+    "use": {
+      "type": "object",
+      "required": [
+        "title",
+        "description",
+        "assetType",
+        "protocol",
+        "choice",
+        "algorithms",
+        "systems",
+        "evidence",
+        "locations"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "assetType": {
+          "type": "string",
+          "minLength": 1
+        },
+        "protocol": {
+          "type": "string",
+          "minLength": 1
+        },
+        "choice": {
+          "enum": [
+            "code",
+            "configuration",
+            "peer",
+            "unknown"
+          ]
+        },
+        "algorithms": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "family",
+              "primitive",
+              "operation",
+              "parameters",
+              "condition"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "family": {
+                "type": "string",
+                "minLength": 1
+              },
+              "primitive": {
+                "type": "string",
+                "minLength": 1
+              },
+              "operation": {
+                "type": "string",
+                "minLength": 1
+              },
+              "parameters": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "curve": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "keyBits": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "parameterSet": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "hash": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "condition": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "systems": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "kind",
+              "name",
+              "feature",
+              "version",
+              "supports"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "enum": [
+                  "product",
+                  "service",
+                  "protocol"
+                ]
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "feature": {
+                "enum": [
+                  "signature",
+                  "key-agreement",
+                  "kem",
+                  "public-key-encryption",
+                  "aead",
+                  "block-cipher",
+                  "stream-cipher",
+                  "hash",
+                  "mac",
+                  "kdf",
+                  "certificate-signature",
+                  "ike-key-exchange",
+                  "ike-authentication",
+                  "tls-key-exchange",
+                  "tls-authentication",
+                  "ssh-key-exchange",
+                  "ssh-host-key",
+                  "ssh-authentication",
+                  "git-commit-signing",
+                  "unknown"
+                ]
+              },
+              "version": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1
+              },
+              "supports": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "algorithms",
+                      "evidence"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "algorithms": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "evidence": {
+                        "type": "array",
+                        "minItems": 1,
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "path",
+              "line",
+              "excerpt"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "path": {
+                "type": "string",
+                "minLength": 1
+              },
+              "line": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "excerpt": {
+                "type": "string",
+                "pattern": "^\\s*(\\S\\s*){3,}$",
+                "description": "Copied from the cited line; at least three non-whitespace characters."
+              }
+            }
+          }
+        },
+        "locations": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

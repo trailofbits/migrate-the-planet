@@ -1,0 +1,635 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mtp-findings/1",
+  "title": "Collector findings",
+  "$comment": "algorithm primitive and operation, protocol, family and assetType use schemas/vocabulary.json (cryptogrep, 2026-12-10). Local additions: protocols wireguard, x509, openpgp, dnscrypt, none; family RSA for keys whose RSA scheme is not established.",
+  "type": "object",
+  "required": [
+    "schema",
+    "collector",
+    "target",
+    "uses",
+    "gaps"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "mtp-findings/1"
+    },
+    "collector": {
+      "type": "string",
+      "minLength": 1
+    },
+    "target": {
+      "$ref": "#/$defs/target"
+    },
+    "uses": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/use"
+      }
+    },
+    "gaps": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/gap"
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "target": {
+            "properties": {
+              "kind": {"enum": ["gcp-os-login-profile", "gcp-ssh-directory"]}
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "uses": {
+            "items": {
+              "required": ["keyRegistryName", "keyFingerprint"],
+              "properties": {"keyFingerprint": {"pattern": "^SHA256:"}}
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "target": {
+            "properties": {
+              "kind": {"enum": ["aws-ssh-inventory", "azure-ssh-inventory", "digitalocean-ssh-inventory"]}
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "uses": {
+            "items": {"required": ["keyRegistryName", "keyFingerprint", "keyRegistration"]}
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "target": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "revision",
+        "members"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "github-repository",
+            "local-repository",
+            "ssh-client",
+            "github-user",
+            "github-organization",
+            "github-endpoint",
+            "gitlab-user",
+            "gitlab-group",
+            "gitlab-project",
+            "gitlab-endpoint",
+            "gcp-os-login-profile",
+            "gcp-ssh-directory",
+            "aws-ssh-inventory",
+            "azure-ssh-inventory",
+            "digitalocean-ssh-inventory"
+          ]
+        },
+        "name": {
+          "description": "Display name, e.g. trailofbits/algo, example-user, github.com:22.",
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "description": "Commit or other revision shown next to the target, or null.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "members": {
+          "description": "Accounts reviewed for an organization, group or project target; null for other kinds.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "use": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "description",
+        "assetType",
+        "protocol",
+        "choice",
+        "algorithms",
+        "systems",
+        "location",
+        "evidence"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "description": "Short report title, e.g. 'GitHub P-256 signing key'. Plain text.",
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "description": "At most three short sentences in plain language that say what the cryptography does here and for whom. Leave out configuration details; the location row shows where. No verdicts or recommendations. Markdown limited to inline code spans: wrap file paths and names, commands, configuration keys and values, function and method names, variable names and constants from code in backticks (`roles/strongswan/defaults/main.yml`, `Ed25519PrivateKey.generate()`, `PRIVATE_KEY`). No other Markdown.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "keyRegistryName": {
+          "description": "The exact key name from the provider registry, or unknown when the export has no such field.",
+          "type": "string",
+          "minLength": 1
+        },
+        "keyFingerprint": {
+          "description": "OpenSSH SHA-256 fingerprint of the registered public key blob.",
+          "type": "string",
+          "pattern": "^(SHA256:[A-Za-z0-9+/]{43}|unknown)$"
+        },
+        "keyRegistration": {
+          "description": "Cloud resource or provisioning context associated with a registered key.",
+          "type": "object",
+          "required": ["scope", "name", "resourceId", "sourceKind"],
+          "additionalProperties": false,
+          "properties": {
+            "scope": {"type": "string", "minLength": 1},
+            "name": {"type": "string", "minLength": 1},
+            "resourceId": {"type": "string", "minLength": 1},
+            "sourceKind": {"enum": ["registry", "provisioning"]},
+            "destination": {"type": "string", "minLength": 1},
+            "providerFingerprint": {"type": "string", "minLength": 1}
+          }
+        },
+        "assetType": {
+          "enum": [
+            "algorithm",
+            "certificate",
+            "protocol",
+            "related-crypto-material"
+          ]
+        },
+        "protocol": {
+          "enum": [
+            "tls",
+            "ssh",
+            "ipsec",
+            "ike",
+            "sstp",
+            "wpa",
+            "dtls",
+            "quic",
+            "eap-aka",
+            "eap-aka-prime",
+            "prins",
+            "5g-aka",
+            "wireguard",
+            "x509",
+            "openpgp",
+            "dnscrypt",
+            "none",
+            "unknown"
+          ]
+        },
+        "choice": {
+          "enum": [
+            "code",
+            "configuration",
+            "peer",
+            "unknown"
+          ],
+          "description": "Who picks the algorithm at run time, among those the code supports: `code` when the code names it; `configuration` when a setting, an account's registered key or an operator's choice does; `peer` when the other party does, as when code verifies signatures or decrypts data that others produced, or accepts what a peer negotiates; `unknown` when the evidence does not say."
+        },
+        "algorithms": {
+          "description": "One row per algorithm the evidence supports. Empty when the algorithm is unknown.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/algorithm"
+          }
+        },
+        "systems": {
+          "description": "Products, services or protocols that must support a replacement.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/system"
+          }
+        },
+        "location": {
+          "$ref": "#/$defs/location"
+        },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/evidence"
+          }
+        }
+      }
+    },
+    "algorithm": {
+      "type": "object",
+      "required": [
+        "name",
+        "identifier",
+        "family",
+        "primitive",
+        "operation",
+        "parameters",
+        "condition"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "description": "Algorithm as the report shows it, e.g. secp384r1, X25519, AES-256-GCM.",
+          "type": "string",
+          "minLength": 1
+        },
+        "identifier": {
+          "description": "The name the system itself uses for this algorithm (ssh-ed25519, ecdsa-sha2-nistp256, curve25519-sha256), or null.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "family": {
+          "enum": [
+            "RSASSA-PKCS1",
+            "RSASSA-PSS",
+            "RSA-X931",
+            "RSAES-PKCS1",
+            "RSAES-OAEP",
+            "EdDSA",
+            "ECDSA",
+            "ECIES",
+            "HPKE",
+            "MQV",
+            "ElGamal",
+            "DSA",
+            "ECDH",
+            "FFDH",
+            "SRP",
+            "J-PAKE",
+            "SHA-1",
+            "SHA-2",
+            "SHA-3",
+            "AES",
+            "HKDF",
+            "HMAC",
+            "CMAC",
+            "UMAC",
+            "ChaCha",
+            "Poly1305",
+            "ChaCha20",
+            "Salsa20",
+            "RC4",
+            "3DES",
+            "DES",
+            "IDEA",
+            "RC2",
+            "ML-DSA",
+            "Composite-ML-DSA",
+            "SLH-DSA",
+            "Falcon",
+            "XMSS",
+            "LMS",
+            "ML-KEM",
+            "HQC",
+            "FrodoKEM",
+            "Classic-McEliece",
+            "BIKE",
+            "IKE-PRF",
+            "ANSI-KDF",
+            "SSH-KDF",
+            "TLS-PRF",
+            "GOST",
+            "SM2",
+            "SM3",
+            "SM4",
+            "SM9",
+            "SEED",
+            "ARIA",
+            "CAMELLIA",
+            "Twofish",
+            "Blowfish",
+            "Skipjack",
+            "SP800-108",
+            "SP800-56C",
+            "BLAKE2",
+            "BLAKE3",
+            "X3DH",
+            "BLS",
+            "OPAQUE",
+            "MILENAGE",
+            "SPAKE2",
+            "SPAKE2PLUS",
+            "TUAK",
+            "ZUC",
+            "SNOW3G",
+            "3GPP-XOR",
+            "MD2",
+            "MD4",
+            "MD5",
+            "RIPEMD",
+            "Whirlpool",
+            "Serpent",
+            "CAST5",
+            "CAST6",
+            "RC5",
+            "RC6",
+            "HC",
+            "RABBIT",
+            "Ascon",
+            "SipHash",
+            "Argon2",
+            "PBKDF1",
+            "PBKDF2",
+            "PBES1",
+            "PBES2",
+            "PBMAC1",
+            "bcrypt",
+            "scrypt",
+            "yescrypt",
+            "A5/1",
+            "A5/2",
+            "CMEA",
+            "Fortuna",
+            "Yarrow",
+            "CTR_DRBG",
+            "Hash_DRBG",
+            "HMAC_DRBG",
+            "CSPRNG",
+            "RSA",
+            "unknown"
+          ]
+        },
+        "primitive": {
+          "enum": [
+            "rng",
+            "hash",
+            "xof",
+            "mac",
+            "block-cipher",
+            "stream-cipher",
+            "aead",
+            "public-key-encryption",
+            "signature",
+            "key-agreement",
+            "kem",
+            "kdf",
+            "password-hash",
+            "key-wrap",
+            "combiner",
+            "unknown"
+          ]
+        },
+        "operation": {
+          "enum": [
+            "generate-random",
+            "generate-key",
+            "encrypt",
+            "decrypt",
+            "hash",
+            "authenticate",
+            "derive-key",
+            "sign",
+            "verify",
+            "encapsulate",
+            "decapsulate",
+            "inspect",
+            "parse",
+            "configure",
+            "unknown"
+          ]
+        },
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "curve": {
+              "type": "string",
+              "minLength": 1
+            },
+            "keyBits": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "parameterSet": {
+              "type": "string",
+              "minLength": 1
+            },
+            "hash": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "condition": {
+          "description": "When this alternative is selected, or null.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        }
+      }
+    },
+    "system": {
+      "type": "object",
+      "required": [
+        "kind",
+        "name",
+        "feature",
+        "version",
+        "supports"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "product",
+            "service",
+            "protocol"
+          ]
+        },
+        "name": {
+          "description": "Matches a reference entry, e.g. strongSwan, GitHub, ssh.",
+          "type": "string",
+          "minLength": 1
+        },
+        "feature": {
+          "description": "What the system must support for a replacement: a primitive for protocols, otherwise a primitive or a protocol feature. 'unknown' leaves the path unknown.",
+          "enum": [
+            "signature",
+            "key-agreement",
+            "kem",
+            "public-key-encryption",
+            "aead",
+            "block-cipher",
+            "stream-cipher",
+            "hash",
+            "mac",
+            "kdf",
+            "certificate-signature",
+            "ike-key-exchange",
+            "ike-authentication",
+            "tls-key-exchange",
+            "tls-authentication",
+            "ssh-key-exchange",
+            "ssh-host-key",
+            "ssh-authentication",
+            "git-commit-signing",
+            "unknown"
+          ]
+        },
+        "version": {
+          "description": "Version in use, 'unknown', or null when versions do not apply.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "supports": {
+          "description": "Algorithms the evidence shows this system accepts, or null when not observed.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "required": [
+            "algorithms",
+            "evidence"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "algorithms": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "evidence": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "location": {
+      "type": "object",
+      "required": [
+        "kind",
+        "values"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "path",
+            "user",
+            "host",
+            "endpoint"
+          ]
+        },
+        "values": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "maxItems": 2,
+          "description": "The one file (or at most two) a reader should open for this use, most important first. For account keys, the plain username."
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "required": [
+        "id",
+        "location",
+        "line",
+        "excerpt"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "location": {
+          "description": "File path, API resource or endpoint the excerpt comes from.",
+          "type": "string",
+          "minLength": 1
+        },
+        "line": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "excerpt": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "gap": {
+      "type": "object",
+      "required": [
+        "location",
+        "reason"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "location": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

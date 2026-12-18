@@ -1,0 +1,275 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mtp-reference/1",
+  "title": "Evaluator post-quantum reference",
+  "type": "object",
+  "required": [
+    "schema",
+    "sources",
+    "families",
+    "algorithms",
+    "strength",
+    "systems",
+    "generic",
+    "features",
+    "classicalFallback"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "mtp-reference/1"
+    },
+    "sources": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "title",
+          "url"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "type": "string",
+            "pattern": "^https://"
+          }
+        }
+      }
+    },
+    "families": {
+      "description": "Post-quantum status per findings family.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "postQuantum",
+          "sources"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "postQuantum": {
+            "enum": [
+              "yes",
+              "no"
+            ]
+          },
+          "sources": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "algorithms": {
+      "description": "Replacement algorithms that systems can offer.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "family",
+          "category",
+          "sources"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "family": {
+            "type": "string",
+            "minLength": 1
+          },
+          "category": {
+            "description": "NIST PQC security category, or null for symmetric replacements.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 5
+          },
+          "sources": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "strength": {
+      "type": "object",
+      "required": [
+        "curves",
+        "rsaKeyBits",
+        "categoryBits",
+        "sources"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "curves": {
+          "description": "Classical security bits per curve or named curve algorithm.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        },
+        "rsaKeyBits": {
+          "description": "Classical security bits for RSA moduli of at least keyBits, strongest first.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "keyBits",
+              "bits"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "keyBits": {
+                "type": "integer"
+              },
+              "bits": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "categoryBits": {
+          "description": "Classical strength a NIST category is matched against.",
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[1-5]$"
+          },
+          "additionalProperties": {
+            "type": "integer"
+          }
+        },
+        "sources": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "systems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "name",
+          "feature",
+          "options",
+          "note",
+          "sources"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "protocol"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "feature": {
+            "description": "For protocols, the findings primitive.",
+            "type": "string",
+            "minLength": 1
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "algorithm",
+                "minVersion"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "algorithm": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minVersion": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "note": {
+            "description": "Sentence the evaluator uses when options is empty, otherwise null.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "sources": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      },
+      "description": "Protocol-level replacements defined by standards. Product and service support is researched per run (research.json)."
+    },
+    "generic": {
+      "description": "Replacement options per primitive when no system constrains the use.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "features": {
+      "description": "The primitive each system feature constrains; primitives map to themselves.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "classicalFallback": {
+      "description": "Per protocol, the classical algorithm to recommend when no post-quantum path exists, for keys at or below maxBits of classical security.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "identifier",
+          "maxBits"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "identifier": {
+            "type": "string",
+            "minLength": 1
+          },
+          "maxBits": {
+            "type": "integer"
+          }
+        }
+      }
+    }
+  }
+}

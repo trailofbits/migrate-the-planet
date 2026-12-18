@@ -1,0 +1,14 @@
+{
+  "value": [
+    {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/test/providers/Microsoft.Compute/sshPublicKeys/ops-public",
+      "name": "ops-public",
+      "properties": {
+        "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdamAGCsQq31Uv+08lkBzoO4XLz2qYjJa8CGmj3B1Ea test-vector@example.test"
+      },
+      "systemData": {
+        "createdBy": "creator@example.test"
+      }
+    }
+  ]
+}

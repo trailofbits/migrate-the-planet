@@ -1,0 +1,430 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mtp-cloud-ssh-exports/1",
+  "title": "Cloud SSH key evidence",
+  "$defs": {
+    "key": {
+      "type": "object",
+      "required": [
+        "key"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expirationTimeUsec": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            },
+            {
+              "type": "integer",
+              "minimum": 0
+            }
+          ]
+        }
+      }
+    },
+    "gcp-os-login-profile": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sshPublicKeys": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/key",
+            "properties": {
+              "name": {"type": "string", "minLength": 1}
+            }
+          }
+        }
+      },
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "error"
+            ]
+          },
+          {
+            "required": [
+              "users"
+            ]
+          }
+        ]
+      }
+    },
+    "gcp-ssh-directory": {
+      "type": "object",
+      "anyOf": [
+        {
+          "required": [
+            "users"
+          ]
+        },
+        {
+          "required": [
+            "kind"
+          ]
+        }
+      ],
+      "properties": {
+        "kind": {
+          "const": "admin#directory#users"
+        },
+        "nextPageToken": {
+          "type": "string",
+          "minLength": 1
+        },
+        "users": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "primaryEmail"
+            ],
+            "properties": {
+              "primaryEmail": {
+                "type": "string",
+                "minLength": 1
+              },
+              "sshPublicKeys": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/key"
+                }
+              }
+            }
+          }
+        }
+      },
+      "not": {
+        "required": [
+          "error"
+        ]
+      }
+    },
+    "aws-ec2-key-pairs": {
+      "type": "object",
+      "required": [
+        "KeyPairs"
+      ],
+      "properties": {
+        "NextToken": {
+          "type": "string",
+          "minLength": 1
+        },
+        "KeyPairs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "KeyName",
+              "KeyPairId"
+            ],
+            "properties": {
+              "KeyName": {
+                "type": "string",
+                "minLength": 1
+              },
+              "KeyPairId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "PublicKey": {
+                "type": "string",
+                "minLength": 1
+              },
+              "KeyType": {
+                "type": "string",
+                "minLength": 1
+              },
+              "KeyFingerprint": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      },
+      "not": {
+        "required": [
+          "error"
+        ]
+      }
+    },
+    "digitalocean-ssh-keys": {
+      "type": "object",
+      "required": [
+        "ssh_keys"
+      ],
+      "properties": {
+        "ssh_keys": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "public_key"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "public_key": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "links": {
+          "type": "object",
+          "properties": {
+            "pages": {
+              "type": "object",
+              "properties": {
+                "next": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        }
+      },
+      "not": {
+        "required": [
+          "error"
+        ]
+      }
+    },
+    "azureResource": {
+      "type": "object",
+      "required": [
+        "name",
+        "id"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "azureKey": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "keyData": {
+          "type": "string",
+          "minLength": 1
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "azureOsProfile": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "adminUsername": {
+          "type": "string",
+          "minLength": 1
+        },
+        "linuxConfiguration": {
+          "type": "object",
+          "required": [],
+          "properties": {
+            "ssh": {
+              "type": "object",
+              "required": [],
+              "properties": {
+                "publicKeys": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/azureKey"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "azure-ssh-public-keys": {
+      "type": "object",
+      "required": [
+        "value"
+      ],
+      "properties": {
+        "nextLink": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "value": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/azureResource"
+              },
+              {
+                "type": "object",
+                "required": [],
+                "properties": {
+                  "properties": {
+                    "type": "object",
+                    "required": [],
+                    "properties": {
+                      "publicKey": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "not": {
+        "required": [
+          "error"
+        ]
+      }
+    },
+    "azure-virtual-machines": {
+      "type": "object",
+      "required": [
+        "value"
+      ],
+      "properties": {
+        "nextLink": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "value": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/azureResource"
+              },
+              {
+                "type": "object",
+                "required": [],
+                "properties": {
+                  "properties": {
+                    "type": "object",
+                    "required": [],
+                    "properties": {
+                      "osProfile": {
+                        "$ref": "#/$defs/azureOsProfile"
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "not": {
+        "required": [
+          "error"
+        ]
+      }
+    },
+    "azure-vm-scale-sets": {
+      "type": "object",
+      "required": [
+        "value"
+      ],
+      "properties": {
+        "nextLink": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "value": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/azureResource"
+              },
+              {
+                "type": "object",
+                "required": [],
+                "properties": {
+                  "properties": {
+                    "type": "object",
+                    "required": [],
+                    "properties": {
+                      "virtualMachineProfile": {
+                        "type": "object",
+                        "required": [],
+                        "properties": {
+                          "osProfile": {
+                            "$ref": "#/$defs/azureOsProfile"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "not": {
+        "required": [
+          "error"
+        ]
+      }
+    }
+  }
+}

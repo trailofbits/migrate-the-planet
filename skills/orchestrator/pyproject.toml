@@ -1,0 +1,32 @@
+[project]
+name = "mtp-orchestrator"
+version = "2.0.0"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "jsonschema==4.26.0",
+    "mtp-progress",
+    "rich==15.0.0",
+    "textual==8.2.8",
+]
+
+[dependency-groups]
+dev = ["pytest==9.2.0", "ruff==0.17.6"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+mtp-progress = { path = "../../lib/progress", editable = true }
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "C90"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 8
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

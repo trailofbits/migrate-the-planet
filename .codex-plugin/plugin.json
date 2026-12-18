@@ -1,0 +1,5 @@
+{
+  "name": "migrate-the-planet",
+  "version": "0.1.0",
+  "description": "Inventory cryptographic uses in repositories, GitHub and GitLab accounts, cloud SSH key inventories, and SSH endpoints, then assess post-quantum migration paths."
+}

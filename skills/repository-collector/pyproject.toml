@@ -1,0 +1,32 @@
+[project]
+name = "mtp-repository-collector"
+version = "1.0.0"
+requires-python = ">=3.13,<3.14"
+dependencies = ["jsonschema==4.26.0", "mtp-model-host", "mtp-progress"]
+
+[project.optional-dependencies]
+callgraph = ["trailmark", "tree-sitter-language-pack==1.28.0"]
+
+[dependency-groups]
+dev = ["pytest==9.2.0", "ruff==0.17.6"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+mtp-model-host = { path = "../../lib/model-host", editable = true }
+mtp-progress = { path = "../../lib/progress", editable = true }
+trailmark = { git = "https://github.com/trailofbits/trailmark.git", rev = "ecba9383ee5d38e5c3fead93fe3abc056cfa2119" }
+
+[tool.pytest.ini_options]
+pythonpath = ["scripts"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "C90"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 8

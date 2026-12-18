@@ -1,0 +1,154 @@
+{
+  "schema": "mtp-research/1",
+  "date": "2026-12-10",
+  "answers": [
+    {
+      "kind": "product",
+      "name": "strongSwan",
+      "feature": "certificate-signature",
+      "status": "supported",
+      "options": [
+        {
+          "algorithm": "ML-DSA-44",
+          "identifier": null,
+          "minVersion": "6.2.0"
+        },
+        {
+          "algorithm": "ML-DSA-65",
+          "identifier": null,
+          "minVersion": "6.2.0"
+        },
+        {
+          "algorithm": "ML-DSA-87",
+          "identifier": null,
+          "minVersion": "6.2.0"
+        }
+      ],
+      "note": null,
+      "watch": null,
+      "sources": [
+        {
+          "title": "What's new in strongSwan 6.2",
+          "url": "https://docs.strongswan.org/docs/latest/news/whatsNew.html",
+          "quote": "Support for ML-DSA (FIPS 204) has been added for X.509 certificates and IKEv2 public key authentication"
+        }
+      ]
+    },
+    {
+      "kind": "product",
+      "name": "strongSwan",
+      "feature": "ike-key-exchange",
+      "status": "supported",
+      "options": [
+        {
+          "algorithm": "ML-KEM-512",
+          "identifier": "mlkem512",
+          "minVersion": "6.0.0"
+        },
+        {
+          "algorithm": "ML-KEM-768",
+          "identifier": "mlkem768",
+          "minVersion": "6.0.0"
+        },
+        {
+          "algorithm": "ML-KEM-1024",
+          "identifier": "mlkem1024",
+          "minVersion": "6.0.0"
+        }
+      ],
+      "note": null,
+      "watch": null,
+      "sources": [
+        {
+          "title": "strongSwan 6.0.0 released",
+          "url": "https://strongswan.org/blog/2024/12/03/strongswan-6.0.0-released.html",
+          "quote": "The keywords for ML-KEM-512 (security strength category 1), ML-KEM-768 (3), ML-KEM-1024 (5) are mlkem512, mlkem768 and mlkem1024, respectively."
+        }
+      ]
+    },
+    {
+      "kind": "product",
+      "name": "OpenSSH",
+      "feature": "signature",
+      "status": "unsupported",
+      "options": [],
+      "note": "OpenSSH does not currently support post-quantum secure signature algorithms.",
+      "watch": {
+        "title": "OpenSSH post-quantum cryptography",
+        "url": "https://www.openssh.org/pq.html"
+      },
+      "sources": [
+        {
+          "title": "OpenSSH post-quantum cryptography",
+          "url": "https://www.openssh.org/pq.html",
+          "quote": "OpenSSH will add support for post-quantum signature algorithms in the future."
+        }
+      ]
+    },
+    {
+      "kind": "product",
+      "name": "OpenSSH",
+      "feature": "key-agreement",
+      "status": "supported",
+      "options": [
+        {
+          "algorithm": "mlkem768x25519-sha256",
+          "identifier": "mlkem768x25519-sha256",
+          "minVersion": "9.9"
+        }
+      ],
+      "note": null,
+      "watch": null,
+      "sources": [
+        {
+          "title": "OpenSSH post-quantum cryptography",
+          "url": "https://www.openssh.org/pq.html",
+          "quote": "mlkem768x25519-sha256 \u2014 available since OpenSSH 9.9, made default in OpenSSH 10.0"
+        }
+      ]
+    },
+    {
+      "kind": "service",
+      "name": "GitHub",
+      "feature": "git-commit-signing",
+      "status": "unsupported",
+      "options": [],
+      "note": "GitHub does not currently support post-quantum secure signature algorithms for Git commit signing.",
+      "watch": {
+        "title": "GitHub's documentation on commit signature verification",
+        "url": "https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification"
+      },
+      "sources": [
+        {
+          "title": "OpenSSH post-quantum cryptography",
+          "url": "https://www.openssh.org/pq.html",
+          "quote": "OpenSSH will add support for post-quantum signature algorithms in the future."
+        }
+      ]
+    },
+    {
+      "kind": "service",
+      "name": "GitHub",
+      "feature": "ssh-authentication",
+      "status": "unsupported",
+      "options": [],
+      "note": "GitHub does not currently support post-quantum secure signature algorithms for SSH authentication keys.",
+      "watch": {
+        "title": "GitHub's documentation on supported SSH key types",
+        "url": "https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent"
+      },
+      "sources": [
+        {
+          "title": "OpenSSH post-quantum cryptography",
+          "url": "https://www.openssh.org/pq.html",
+          "quote": "OpenSSH will add support for post-quantum signature algorithms in the future."
+        },
+        {
+          "title": "GitHub changelog: Security improvements for SSH",
+          "url": "https://github.blog/changelog/2026-09-22-security-improvements-for-ssh/",
+          "quote": "adding mlkem768x25519-sha256 as a post-quantum option"
+        }
+      ]
+    }
+  ]
+}

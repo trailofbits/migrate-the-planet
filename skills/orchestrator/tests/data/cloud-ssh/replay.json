@@ -1,0 +1,66 @@
+{
+  "targets": [
+    {
+      "id": "gcp-os-login",
+      "kind": "gcp-os-login-profile",
+      "name": "Example OS Login profile",
+      "exports": [
+        "skills/cloud-ssh/tests/data/os-login-profile.json"
+      ]
+    },
+    {
+      "id": "digitalocean-team",
+      "kind": "digitalocean-ssh-inventory",
+      "name": "Example DigitalOcean team",
+      "exports": [
+        {
+          "format": "digitalocean-ssh-keys",
+          "scope": "Example DigitalOcean team",
+          "path": "skills/cloud-ssh/tests/data/digitalocean.json"
+        }
+      ]
+    },
+    {
+      "id": "aws-ec2",
+      "kind": "aws-ssh-inventory",
+      "name": "Example AWS sandbox",
+      "exports": [
+        {
+          "format": "aws-ec2-key-pairs",
+          "scope": "Example AWS account / us-east-1",
+          "path": "skills/cloud-ssh/tests/data/aws.json"
+        }
+      ]
+    },
+    {
+      "id": "gcp-directory",
+      "kind": "gcp-ssh-directory",
+      "name": "Example Workspace Directory",
+      "exports": [
+        "skills/cloud-ssh/tests/data/directory.json"
+      ]
+    },
+    {
+      "id": "azure-ssh",
+      "kind": "azure-ssh-inventory",
+      "name": "Example Azure subscription",
+      "exports": [
+        {
+          "format": "azure-ssh-public-keys",
+          "scope": "Example Azure subscription",
+          "path": "skills/cloud-ssh/tests/data/azure-keys.json"
+        },
+        {
+          "format": "azure-virtual-machines",
+          "scope": "Example Azure subscription",
+          "path": "skills/cloud-ssh/tests/data/azure-vms.json"
+        },
+        {
+          "format": "azure-vm-scale-sets",
+          "scope": "Example Azure subscription",
+          "path": "skills/cloud-ssh/tests/data/azure-scale-sets.json"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+{
+  "schema": "mtp-findings/1",
+  "collector": "github-ssh",
+  "target": {
+    "id": "example-user",
+    "kind": "github-user",
+    "name": "example-user",
+    "revision": null,
+    "members": null
+  },
+  "uses": [
+    {
+      "id": "example-user-signing-1",
+      "title": "GitHub P-256 signing key",
+      "description": "The GitHub user `example-user` has configured a P-256 Git commit signing key.",
+      "assetType": "related-crypto-material",
+      "protocol": "ssh",
+      "choice": "configuration",
+      "algorithms": [
+        {
+          "name": "ECDSA secp256r1",
+          "identifier": "ecdsa-sha2-nistp256",
+          "family": "ECDSA",
+          "primitive": "signature",
+          "operation": "sign",
+          "parameters": {
+            "curve": "secp256r1"
+          },
+          "condition": null
+        }
+      ],
+      "systems": [
+        {
+          "kind": "service",
+          "name": "GitHub",
+          "feature": "git-commit-signing",
+          "version": null,
+          "supports": null
+        }
+      ],
+      "location": {
+        "kind": "user",
+        "values": [
+          "example-user"
+        ]
+      },
+      "evidence": [
+        {
+          "id": "k1",
+          "location": "https://api.github.com/users/example-user/ssh_signing_keys",
+          "line": null,
+          "excerpt": "ecdsa-sha2-nistp256 AAAAE2VjZHNh..."
+        }
+      ]
+    },
+    {
+      "id": "example-user-auth-1",
+      "title": "GitHub Ed25519 authentication key",
+      "description": "The GitHub user `example-user` has registered an Ed25519 key for SSH authentication.",
+      "assetType": "related-crypto-material",
+      "protocol": "ssh",
+      "choice": "configuration",
+      "algorithms": [
+        {
+          "name": "Ed25519",
+          "identifier": "ssh-ed25519",
+          "family": "EdDSA",
+          "primitive": "signature",
+          "operation": "sign",
+          "parameters": {
+            "curve": "Ed25519"
+          },
+          "condition": null
+        }
+      ],
+      "systems": [
+        {
+          "kind": "service",
+          "name": "GitHub",
+          "feature": "ssh-authentication",
+          "version": null,
+          "supports": null
+        }
+      ],
+      "location": {
+        "kind": "user",
+        "values": [
+          "example-user"
+        ]
+      },
+      "evidence": [
+        {
+          "id": "k2",
+          "location": "https://api.github.com/users/example-user/keys",
+          "line": null,
+          "excerpt": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5..."
+        }
+      ]
+    }
+  ],
+  "gaps": []
+}

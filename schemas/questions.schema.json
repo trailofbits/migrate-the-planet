@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mtp-questions/1",
+  "title": "Evaluator research questions",
+  "$comment": "Written by evaluate.py questions: the distinct system features that constrain a vulnerable or named but undetermined primitive, with the uses that raised each, sorted.",
+  "type": "object",
+  "required": [
+    "schema",
+    "questions"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "mtp-questions/1"
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "name",
+          "feature",
+          "uses"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {"enum": ["product", "service", "protocol"]},
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "feature": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uses": {
+            "description": "The uses that raised this question, so research answers the concrete need.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "title",
+                "algorithms",
+                "operations"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "algorithms": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "operations": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,217 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mtp-github-ssh-targets/1",
+  "title": "github-ssh collector target",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/user"
+    },
+    {
+      "$ref": "#/$defs/organization"
+    },
+    {
+      "$ref": "#/$defs/group"
+    },
+    {
+      "$ref": "#/$defs/project"
+    },
+    {
+      "$ref": "#/$defs/githubEndpoint"
+    },
+    {
+      "$ref": "#/$defs/gitlabEndpoint"
+    },
+    {
+      "$ref": "#/$defs/client"
+    }
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_][A-Za-z0-9._-]*$"
+    },
+    "path": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_][A-Za-z0-9._-]*(/[A-Za-z0-9_][A-Za-z0-9._-]*)*$"
+    },
+    "gitlabScope": {
+      "description": "direct lists the namespace's own members; all-visible adds inherited and invited members. Default direct.",
+      "enum": [
+        "direct",
+        "all-visible"
+      ]
+    },
+    "user": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "username"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "enum": [
+            "github-user",
+            "gitlab-user"
+          ]
+        },
+        "username": {
+          "$ref": "#/$defs/name"
+        }
+      }
+    },
+    "organization": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "organization"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "const": "github-organization"
+        },
+        "organization": {
+          "$ref": "#/$defs/name"
+        },
+        "membershipScope": {
+          "description": "public lists public members; token-visible lists the members GH_TOKEN can see. Default public.",
+          "enum": [
+            "public",
+            "token-visible"
+          ]
+        }
+      }
+    },
+    "group": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "group"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "const": "gitlab-group"
+        },
+        "group": {
+          "$ref": "#/$defs/path"
+        },
+        "scope": {
+          "$ref": "#/$defs/gitlabScope"
+        }
+      }
+    },
+    "project": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "project"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "const": "gitlab-project"
+        },
+        "project": {
+          "$ref": "#/$defs/path"
+        },
+        "scope": {
+          "$ref": "#/$defs/gitlabScope"
+        }
+      }
+    },
+    "githubEndpoint": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "endpoint"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "const": "github-endpoint"
+        },
+        "endpoint": {
+          "const": "github.com:22"
+        }
+      }
+    },
+    "gitlabEndpoint": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "endpoint"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "const": "gitlab-endpoint"
+        },
+        "endpoint": {
+          "const": "gitlab.com:22"
+        }
+      }
+    },
+    "client": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "hosts"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "const": "ssh-client"
+        },
+        "hosts": {
+          "description": "Host names as written on the ssh command line.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+          }
+        },
+        "path": {
+          "description": "Directory holding the OpenSSH config file to read. Default: the user's own configuration.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "name": [
+    "encrypt", "decrypt", "sign", "verif", "crypt", "cipher", "curve", "kex", "tls", "ssl",
+    "ssh", "hmac", "hash", "keypair", "publickey", "pubkey", "privatekey",
+    "preshared", "prekey", "hostkey", "keygen", "generatekey", "importkey", "wrapkey",
+    "derivekey", "derivebits", "keyagreement", "keyfactory", "keystore", "keyspec",
+    "messagedigest", "seckey", "integrityalgorithm", "securityassociation", "signingkey"
+  ],
+  "word": [
+    "ecdh", "ecdhe", "dh", "dhe", "dsa", "rsa", "aes", "des", "ecp", "modp", "hqc", "ike",
+    "macs", "ecc", "evp", "gpg", "pgp", "rc4", "sha3", "ikev1", "ikev2", "scrypt", "rs256", "rs384",
+    "rs512", "ps256", "ps384", "ps512", "es256", "es384", "es512", "hs256", "hs384", "hs512"
+  ],
+  "value": [
+    "mlkem", "kyber", "mldsa", "dilithium", "slhdsa", "sphincs", "falcon", "frodokem", "sntrup",
+    "mceliece", "x25519", "x448", "ed25519", "ed448", "eddsa", "ecdsa", "p256", "p384", "p521",
+    "secp", "prime256", "nistp", "brainpool", "ffdhe", "dhparam", "diffie", "dhgroup", "chacha",
+    "poly1305", "sha1", "sha224", "sha256", "sha384", "sha512", "sha3 256", "sha3 384",
+    "sha3 512", "shake128", "shake256", "md5", "3des", "desede", "tripledes", "arcfour",
+    "camellia", "blake2", "blake3", "hkdf", "pbkdf2", "argon2", "bcrypt", "secretkeyspec",
+    "1 2 840 10045", "1 2 840 113549", "1 3 101 110", "1 3 101 112", "aesgcm", "aesccm",
+    "aessiv", "rsassa", "rsapss", "x509", "pkcs", "openssl", "boringssl", "libressl",
+    "bouncycastle", "nacl", "libsodium", "secretbox", "crypto box", "elliptic", "ssh keygen",
+    "genkey", "genpsk", "gnupg", "gpgsign", "openpgp", "minisign", "dnssec", "dnscrypt",
+    "symmetric default", "ec hsm", "aws kms key", "tls private key", "mac getinstance"
+  ],
+  "ignore": [
+    "signal", "signals", "signup", "sign up", "signin", "sign in", "signout", "sign out",
+    "signoff", "sign off", "signpost", "hashmap", "hashmaps", "hash map", "hashtable",
+    "hash table", "hashset", "hash set", "ansible ssh", "ssh port", "ssh user", "ssh args",
+    "ssh common args", "ssh extra args", "ssh pipelining", "ssh connection", "ssh executable",
+    "ssh retries", "ssh timeout", "ssh transfer method"
+  ],
+  "lockfiles": [
+    "uv.lock", "poetry.lock", "pdm.lock", "Pipfile.lock", "package-lock.json",
+    "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml", "bun.lock", "bun.lockb", "Cargo.lock",
+    "go.sum", "Gemfile.lock", "composer.lock", "packages.lock.json", "gradle.lockfile",
+    "Package.resolved", "Podfile.lock", "mix.lock", "pubspec.lock", "flake.lock",
+    "conda-lock.yml"
+  ]
+}

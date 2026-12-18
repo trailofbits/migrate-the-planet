@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mtp-repository-target/1",
+  "title": "Repository collector target",
+  "type": "object",
+  "required": ["id", "kind", "repository"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {"type": "string", "minLength": 1},
+    "kind": {"enum": ["github-repository", "local-repository"]},
+    "repository": {
+      "description": "GitHub owner/name or local repository display name.",
+      "type": "string",
+      "minLength": 1
+    },
+    "ref": {
+      "description": "Branch, tag or commit to fetch. With path, it must resolve to the checkout's HEAD.",
+      "type": "string",
+      "minLength": 1
+    },
+    "path": {
+      "description": "Local checkout to analyse instead of fetching, relative to the target file.",
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"kind": {"const": "github-repository"}}},
+      "then": {
+        "properties": {
+          "repository": {"pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"}
+        }
+      },
+      "else": {"required": ["path"]}
+    }
+  ]
+}

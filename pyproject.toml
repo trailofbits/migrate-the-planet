@@ -1,0 +1,35 @@
+[project]
+name = "mtp-cli"
+version = "0.1.0"
+description = "Run the post-quantum migration assessment pipeline locally"
+requires-python = ">=3.13,<3.14"
+dependencies = []
+
+[project.scripts]
+mtp = "mtp.cli:main"
+
+[dependency-groups]
+dev = ["pytest==9.2.0", "ruff==0.17.6", "ty==0.0.115"]
+
+[build-system]
+requires = ["uv_build==0.13.10"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "mtp"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "C90"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 8
+
+[tool.ty.environment]
+extra-paths = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/cli"]

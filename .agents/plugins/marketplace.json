@@ -1,0 +1,20 @@
+{
+  "name": "migrate-the-planet",
+  "interface": {
+    "displayName": "Migrate the Planet"
+  },
+  "plugins": [
+    {
+      "name": "migrate-the-planet",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Security"
+    }
+  ]
+}

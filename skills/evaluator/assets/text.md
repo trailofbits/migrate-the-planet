@@ -1,0 +1,401 @@
+# Evaluator text
+
+Every sentence `evaluate.py assess` writes to `assessment.json`. Each `## key` section is one
+template; its lines are joined with spaces. Placeholders use Python `str.format` syntax.
+
+## date
+
+{date:%B} {date.day}, {date.year}
+
+## list-two
+
+{first} and {last}
+
+## list-more
+
+{head}, and {last}
+
+## algorithms-unknown
+
+Unknown
+
+## noun-related-crypto-material
+
+key
+
+## noun-certificate
+
+certificate
+
+## noun-protocol
+
+protocol
+
+## noun-algorithm
+
+algorithm
+
+## role-signature
+
+signature
+
+## role-key-agreement
+
+key exchange
+
+## role-kem
+
+key exchange
+
+## role-public-key-encryption
+
+encryption
+
+## role-aead
+
+encryption
+
+## role-block-cipher
+
+encryption
+
+## role-stream-cipher
+
+encryption
+
+## role-kdf
+
+key derivation
+
+## role-password-hash
+
+key derivation
+
+## role-hash
+
+hash
+
+## role-mac
+
+message authentication
+
+## role-other
+
+key
+
+## support-signature
+
+post-quantum signatures
+
+## support-key-agreement
+
+post-quantum key exchange
+
+## support-public-key-encryption
+
+post-quantum encryption
+
+## support-other
+
+post-quantum replacements
+
+## brief-no
+
+not post-quantum secure
+
+## brief-yes
+
+already post-quantum secure
+
+## brief-unknown
+
+could not be determined
+
+## named
+
+{name} {role}
+
+## fallback-no
+
+The {algorithms} is not post-quantum secure and needs to be migrated.
+
+## fallback-no-plural
+
+The {algorithms} are not post-quantum secure and need to be migrated.
+
+## fallback-yes
+
+This {noun} is already post-quantum secure and does not need to be migrated.
+
+## fallback-unknown
+
+The algorithm could not be determined, so it is not clear whether migration is required.
+
+## fallback-unknown-named
+
+The post-quantum status of {algorithms} could not be determined, so it is not clear whether
+migration is required.
+
+## note-observed
+
+{system} offers no {support}.
+
+## note-intersection
+
+No post-quantum replacement is supported by all of {systems}.
+
+## supports
+
+{system} {version} supports {family}.
+
+## supports-unversioned
+
+{system} supports {family}.
+
+## supports-through
+
+{system} {version} supports {family} through `{identifier}`.
+
+## supports-unversioned-through
+
+{system} supports {family} through `{identifier}`.
+
+## recommend-upgrade-signature
+
+Upgrade {system} to version {version} and replace the {current} key with an {selected} key.
+
+## recommend-signature
+
+Replace the {current} key with an {selected} key.
+
+## recommend-upgrade-key-exchange
+
+Upgrade {system} to version {version} and configure {selected} key exchange.
+
+## recommend-key-exchange
+
+Configure {selected} key exchange.
+
+## recommend-reject
+
+Stop accepting {current} and keep accepting {accepted}.
+
+## recommend-support
+
+Add support for {selected}.
+
+## recommend-adopted
+
+Replace {current} with {adopted}, as the code already does elsewhere.
+
+## recommend-upgrade-other
+
+Upgrade {system} to version {version} and replace {current} with {selected}.
+
+## recommend-other
+
+Replace {current} with {selected}.
+
+## shortfall
+
+No supported replacement matches the {requiredBits}-bit classical strength of {current};
+{selected} is the strongest available.
+
+## watch
+
+Stay up to date on [{title}]({url}) to see if support for {support} becomes available.
+
+## inspect
+
+Manually review {locations} to determine if non-post-quantum keys or algorithms could be used,
+and migrate to post-quantum alternatives if required.
+
+## inspect-named
+
+Verify the post-quantum status of {algorithms} at {locations}, and migrate to post-quantum
+alternatives if required.
+
+## summary-none
+
+This assessment identified no uses of cryptography that are not post-quantum secure.
+
+## summary-one
+
+This assessment identified one use of cryptography that is not post-quantum secure and requires
+migration.
+
+## summary-many
+
+This assessment identified {count} uses of cryptography that are not post-quantum secure and
+require migration.
+
+## unidentified-one
+
+Additionally, the review identified one use of cryptography where the algorithm could not be
+determined.
+
+## unidentified-many
+
+Additionally, the review identified {count} uses of cryptography where the algorithm could not
+be determined.
+
+## guidance
+
+We generally recommend teams to start migrating the use of classical key agreement algorithms to
+post-quantum alternatives to mitigate
+[harvest-now decrypt-later](https://en.wikipedia.org/wiki/Harvest_now,_decrypt_later) attacks.
+In light of recent [recommendations from the US government](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/), we also recommend teams to move away
+from 256-bit elliptic curves even when no post-quantum alternative exists.
+
+## group-repositories
+
+Repositories
+
+## group-github-users
+
+GitHub users
+
+## group-gitlab-users
+
+GitLab users
+
+## group-ssh-clients
+
+SSH clients
+
+## group-ssh-endpoints
+
+SSH endpoints
+
+## member
+
+{member} ({group})
+
+## target-github
+
+GitHub
+
+## target-gitlab
+
+GitLab
+
+## target-gcp
+
+Google Cloud OS Login
+
+## location-path
+
+Path
+
+## location-user
+
+User
+
+## location-host
+
+Host
+
+## location-endpoint
+
+Endpoint
+
+## location-organization
+
+Organization
+
+## org-title
+
+{org} SSH keys registered with {service}
+
+## org-algorithms
+
+{service} SSH keys
+
+## org-intro
+
+The tables list SSH keys registered for authentication or commit signing. A label such as (3 keys) means three keys share the displayed values. Where no post-quantum migration path is available, a suggested elliptic-curve key is an interim classical option. It does not provide post-quantum security.
+
+## org-colors
+
+Red in the "Currently used" column marks a key that is not post-quantum secure and has a suggested replacement. That replacement may still be classical when no post-quantum option is available. Yellow in that column marks a key with no suggested replacement; it does not mean the key is post-quantum secure.
+
+## unknown-key-replacement
+
+No documented replacement
+
+## table-authentication
+
+Authentication keys
+
+## table-signing
+
+Signing keys
+
+## column-username
+
+Username
+
+## column-username-id
+
+Username/ID
+
+## column-current
+
+Currently used
+
+## column-target
+
+Suggested replacement
+
+## org-recommendation
+
+For keys marked for replacement, generate an interim classical key using `ssh-keygen -t ecdsa -b 521 -f ~/.ssh/{file}_p521`, then register the public key with {service} for the corresponding role (authentication or commit signing). After confirming the replacement works for that role, remove the obsolete key registration from {service} where appropriate.
+
+## no-change
+
+No change
+
+## key-bits
+
+({bits} bits)
+
+
+## group-cloud-ssh
+
+Cloud SSH key exports
+
+## target-aws-ssh
+
+Amazon EC2
+
+## target-azure-ssh
+
+Azure Virtual Machines
+
+## target-do-ssh
+
+DigitalOcean Droplets
+
+## cloud-ssh-title
+
+{org} SSH keys from {service}
+
+## cloud-ssh-intro-aws-ssh-inventory
+
+The table lists SSH authentication keys from the supplied AWS EC2 export. Username/ID shows the EC2 key pair ID.
+
+## cloud-ssh-intro-digitalocean-ssh-inventory
+
+The table lists SSH authentication keys from the supplied DigitalOcean team SSH key export. Username/ID shows the key ID from the DigitalOcean team's SSH key registry.
+
+## cloud-ssh-intro-gcp-os-login-profile
+
+The table lists SSH authentication keys from the supplied Google Cloud OS Login profile export. Username/ID shows the OS Login profile ID.
+
+## cloud-ssh-intro-gcp-ssh-directory
+
+The table lists SSH authentication keys from the supplied Google Workspace Directory export. Username/ID shows the user's primary email address.
+
+## cloud-ssh-intro-azure-ssh-inventory
+
+The table lists SSH authentication keys from the supplied Azure Compute exports. Username/ID shows the configured admin username when the key's path matches that account's `authorized_keys` file on a VM or scale set. Standalone SSH public-key resources and entries without a matching account show `unknown`.

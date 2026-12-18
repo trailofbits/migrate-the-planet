@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mtp-repository-merge/1",
+  "title": "Model reply merging a cluster of reported uses",
+  "description": "The collector sets $defs source, evidence and location to the cluster's use ids, evidence ids and cited paths. It checks the systems indexes and locations of each use itself.",
+  "type": "object",
+  "required": ["uses"],
+  "additionalProperties": false,
+  "properties": {
+    "uses": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["sources", "title", "description", "evidence", "locations", "systems"],
+        "additionalProperties": false,
+        "properties": {
+          "sources": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {"$ref": "#/$defs/source"}
+          },
+          "title": {"type": "string", "minLength": 1},
+          "description": {"type": "string", "minLength": 1, "maxLength": 300},
+          "evidence": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {"$ref": "#/$defs/evidence"}
+          },
+          "locations": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 2,
+            "uniqueItems": true,
+            "items": {"$ref": "#/$defs/location"}
+          },
+          "systems": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {"type": "integer", "minimum": 0}
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "source": {"type": "string"},
+    "evidence": {"type": "string"},
+    "location": {"type": "string"}
+  }
+}

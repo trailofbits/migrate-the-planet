@@ -1,0 +1,80 @@
+{
+  "schema": "mtp-findings/1",
+  "collector": "github-ssh",
+  "target": {
+    "id": "laptop",
+    "kind": "ssh-client",
+    "name": "~/.ssh/config (github.com)",
+    "revision": null,
+    "members": null
+  },
+  "uses": [
+    {
+      "id": "client-kex",
+      "title": "Client key exchange for github.com",
+      "description": "The OpenSSH client negotiated `curve25519-sha256` with `github.com:22`.",
+      "assetType": "algorithm",
+      "protocol": "ssh",
+      "choice": "configuration",
+      "algorithms": [
+        {
+          "name": "curve25519-sha256",
+          "identifier": "curve25519-sha256",
+          "family": "ECDH",
+          "primitive": "key-agreement",
+          "operation": "configure",
+          "parameters": {
+            "curve": "X25519"
+          },
+          "condition": null
+        }
+      ],
+      "systems": [
+        {
+          "kind": "product",
+          "name": "OpenSSH",
+          "feature": "key-agreement",
+          "version": "9.6",
+          "supports": null
+        },
+        {
+          "kind": "service",
+          "name": "GitHub",
+          "feature": "ssh-key-exchange",
+          "version": null,
+          "supports": {
+            "algorithms": [
+              "mlkem768x25519-sha256",
+              "sntrup761x25519-sha512",
+              "curve25519-sha256"
+            ],
+            "evidence": [
+              "p2"
+            ]
+          }
+        }
+      ],
+      "location": {
+        "kind": "host",
+        "values": [
+          "github.com"
+        ]
+      },
+      "evidence": [
+        {
+          "id": "p1",
+          "location": "ssh -G github.com",
+          "line": null,
+          "excerpt": "kexalgorithms curve25519-sha256,ecdh-sha2-nistp256"
+        },
+        {
+          "id": "p2",
+          "location": "github.com:22 KEXINIT",
+          "line": null,
+          "excerpt": "mlkem768x25519-sha256,sntrup761x25519-sha512,curve25519-sha256"
+        }
+      ]
+    }
+  ],
+  "gaps": []
+}

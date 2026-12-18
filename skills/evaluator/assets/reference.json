@@ -1,0 +1,869 @@
+{
+  "schema": "mtp-reference/1",
+  "sources": {
+    "nist-ir-8547": {
+      "title": "NIST IR 8547: Transition to Post-Quantum Cryptography Standards",
+      "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+    },
+    "nist-pqc-faq": {
+      "title": "NIST Post-Quantum Cryptography FAQ: symmetric algorithms and hash functions",
+      "url": "https://csrc.nist.gov/projects/post-quantum-cryptography/faqs"
+    },
+    "nist-sp-800-131a": {
+      "title": "NIST SP 800-131A Rev. 2: Transitioning the Use of Cryptographic Algorithms and Key Lengths",
+      "url": "https://csrc.nist.gov/pubs/sp/800/131/a/r2/final"
+    },
+    "nist-sp-800-57": {
+      "title": "NIST SP 800-57 Part 1 Rev. 5, Table 2: comparable security strengths",
+      "url": "https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final"
+    },
+    "nist-pq-categories": {
+      "title": "NIST PQC security strength categories",
+      "url": "https://csrc.nist.gov/projects/post-quantum-cryptography/post-quantum-cryptography-standardization/evaluation-criteria/security-(evaluation-criteria)"
+    },
+    "fips-203": {
+      "title": "FIPS 203: ML-KEM",
+      "url": "https://csrc.nist.gov/pubs/fips/203/final"
+    },
+    "fips-204": {
+      "title": "FIPS 204: ML-DSA",
+      "url": "https://csrc.nist.gov/pubs/fips/204/final"
+    },
+    "fips-205": {
+      "title": "FIPS 205: SLH-DSA",
+      "url": "https://csrc.nist.gov/pubs/fips/205/final"
+    },
+    "rfc-10042": {
+      "title": "RFC 10042: ML-KEM hybrid key exchange for SSH",
+      "url": "https://www.rfc-editor.org/rfc/rfc10042.html"
+    },
+    "wireguard-protocol": {
+      "title": "WireGuard protocol: Noise IK with Curve25519 and an optional preshared key",
+      "url": "https://www.wireguard.com/protocol/"
+    },
+    "rosenpass": {
+      "title": "Rosenpass: post-quantum key exchange for WireGuard through its preshared key",
+      "url": "https://rosenpass.eu/"
+    }
+  },
+  "families": {
+    "RSASSA-PKCS1": {
+      "postQuantum": "no",
+      "sources": [
+        "nist-ir-8547"
+      ]
+    },
+    "RSASSA-PSS": {
+      "postQuantum": "no",
+      "sources": [
+        "nist-ir-8547"
+      ]
+    },
+    "RSA-X931": {
+      "postQuantum": "no",
+      "sources": [
+        "nist-ir-8547"
+      ]
+    },
+    "RSAES-PKCS1": {
+      "postQuantum": "no",
+      "sources": [
+        "nist-ir-8547"
+      ]
+    },
+    "RSAES-OAEP": {
+      "postQuantum": "no",
+      "sources": [
+        "nist-ir-8547"
+      ]
+    },
+    "RSA": {
+      "postQuantum": "no",
+      "sources": [
+        "nist-ir-8547"
+      ]
+    },
+    "EdDSA": {
+      "postQuantum": "no",
+      "sources": [
+        "nist-ir-8547"
+      ]
+    },
+    "ECDSA": {
+      "postQuantum": "no",
+      "sources": [
+        "nist-ir-8547"
+      ]
+    },
+    "ECIES": {
+      "postQuantum": "no",
+      "sources": [
+        "nist-ir-8547"
+      ]
+    },
+    "MQV": {
+      "postQuantum": "no",
+      "sources": [
+        "nist-ir-8547"
+      ]
+    },
+    "ElGamal": {
+      "postQuantum": "no",
+      "sources": [
+        "nist-ir-8547"
+      ]
+    },
+    "DSA": {
+      "postQuantum": "no",
+      "sources": [
+        "nist-ir-8547"
+      ]
+    },
+    "ECDH": {
+      "postQuantum": "no",
+      "sources": [
+        "nist-ir-8547"
+      ]
+    },
+    "FFDH": {
+      "postQuantum": "no",
+      "sources": [
+        "nist-ir-8547"
+      ]
+    },
+    "SRP": {
+      "postQuantum": "no",
+      "sources": [
+        "nist-ir-8547"
+      ]
+    },
+    "J-PAKE": {
+      "postQuantum": "no",
+      "sources": [
+        "nist-ir-8547"
+      ]
+    },
+    "SM2": {
+      "postQuantum": "no",
+      "sources": [
+        "nist-ir-8547"
+      ]
+    },
+    "SM9": {
+      "postQuantum": "no",
+      "sources": [
+        "nist-ir-8547"
+      ]
+    },
+    "X3DH": {
+      "postQuantum": "no",
+      "sources": [
+        "nist-ir-8547"
+      ]
+    },
+    "BLS": {
+      "postQuantum": "no",
+      "sources": [
+        "nist-ir-8547"
+      ]
+    },
+    "SPAKE2": {
+      "postQuantum": "no",
+      "sources": [
+        "nist-ir-8547"
+      ]
+    },
+    "SPAKE2PLUS": {
+      "postQuantum": "no",
+      "sources": [
+        "nist-ir-8547"
+      ]
+    },
+    "OPAQUE": {
+      "postQuantum": "no",
+      "sources": [
+        "nist-ir-8547"
+      ]
+    },
+    "HPKE": {
+      "postQuantum": "no",
+      "sources": [
+        "nist-ir-8547"
+      ]
+    },
+    "MD2": {
+      "postQuantum": "no",
+      "sources": [
+        "nist-sp-800-131a"
+      ]
+    },
+    "MD4": {
+      "postQuantum": "no",
+      "sources": [
+        "nist-sp-800-131a"
+      ]
+    },
+    "MD5": {
+      "postQuantum": "no",
+      "sources": [
+        "nist-sp-800-131a"
+      ]
+    },
+    "SHA-1": {
+      "postQuantum": "no",
+      "sources": [
+        "nist-sp-800-131a"
+      ]
+    },
+    "DES": {
+      "postQuantum": "no",
+      "sources": [
+        "nist-sp-800-131a"
+      ]
+    },
+    "3DES": {
+      "postQuantum": "no",
+      "sources": [
+        "nist-sp-800-131a"
+      ]
+    },
+    "RC2": {
+      "postQuantum": "no",
+      "sources": [
+        "nist-sp-800-131a"
+      ]
+    },
+    "RC4": {
+      "postQuantum": "no",
+      "sources": [
+        "nist-sp-800-131a"
+      ]
+    },
+    "A5/1": {
+      "postQuantum": "no",
+      "sources": [
+        "nist-sp-800-131a"
+      ]
+    },
+    "A5/2": {
+      "postQuantum": "no",
+      "sources": [
+        "nist-sp-800-131a"
+      ]
+    },
+    "CMEA": {
+      "postQuantum": "no",
+      "sources": [
+        "nist-sp-800-131a"
+      ]
+    },
+    "PBKDF1": {
+      "postQuantum": "no",
+      "sources": [
+        "nist-sp-800-131a"
+      ]
+    },
+    "PBES1": {
+      "postQuantum": "no",
+      "sources": [
+        "nist-sp-800-131a"
+      ]
+    },
+    "ML-KEM": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-ir-8547"
+      ]
+    },
+    "ML-DSA": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-ir-8547"
+      ]
+    },
+    "Composite-ML-DSA": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-ir-8547"
+      ]
+    },
+    "SLH-DSA": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-ir-8547"
+      ]
+    },
+    "Falcon": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-ir-8547"
+      ]
+    },
+    "XMSS": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-ir-8547"
+      ]
+    },
+    "LMS": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-ir-8547"
+      ]
+    },
+    "HQC": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-ir-8547"
+      ]
+    },
+    "FrodoKEM": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-ir-8547"
+      ]
+    },
+    "Classic-McEliece": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-ir-8547"
+      ]
+    },
+    "BIKE": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-ir-8547"
+      ]
+    },
+    "SHA-2": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "SHA-3": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "AES": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "HKDF": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "HMAC": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "CMAC": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "UMAC": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "ChaCha": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "Poly1305": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "ChaCha20": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "Salsa20": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "IDEA": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "IKE-PRF": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "ANSI-KDF": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "SSH-KDF": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "TLS-PRF": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "SM3": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "SM4": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "SEED": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "ARIA": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "CAMELLIA": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "Twofish": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "Blowfish": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "SP800-108": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "SP800-56C": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "BLAKE2": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "BLAKE3": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "RIPEMD": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "Whirlpool": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "Serpent": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "CAST5": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "CAST6": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "RC5": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "RC6": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "Ascon": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "SipHash": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "Argon2": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "PBKDF2": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "PBES2": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "PBMAC1": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "bcrypt": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "scrypt": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "yescrypt": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "CTR_DRBG": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "Hash_DRBG": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "HMAC_DRBG": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "CSPRNG": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "Fortuna": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "Yarrow": {
+      "postQuantum": "yes",
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    }
+  },
+  "algorithms": {
+    "ML-KEM-512": {
+      "family": "ML-KEM",
+      "category": 1,
+      "sources": [
+        "fips-203"
+      ]
+    },
+    "ML-KEM-768": {
+      "family": "ML-KEM",
+      "category": 3,
+      "sources": [
+        "fips-203"
+      ]
+    },
+    "ML-KEM-1024": {
+      "family": "ML-KEM",
+      "category": 5,
+      "sources": [
+        "fips-203"
+      ]
+    },
+    "ML-DSA-44": {
+      "family": "ML-DSA",
+      "category": 2,
+      "sources": [
+        "fips-204"
+      ]
+    },
+    "ML-DSA-65": {
+      "family": "ML-DSA",
+      "category": 3,
+      "sources": [
+        "fips-204"
+      ]
+    },
+    "ML-DSA-87": {
+      "family": "ML-DSA",
+      "category": 5,
+      "sources": [
+        "fips-204"
+      ]
+    },
+    "SLH-DSA-SHA2-128s": {
+      "family": "SLH-DSA",
+      "category": 1,
+      "sources": [
+        "fips-205"
+      ]
+    },
+    "SLH-DSA-SHA2-192s": {
+      "family": "SLH-DSA",
+      "category": 3,
+      "sources": [
+        "fips-205"
+      ]
+    },
+    "SLH-DSA-SHA2-256s": {
+      "family": "SLH-DSA",
+      "category": 5,
+      "sources": [
+        "fips-205"
+      ]
+    },
+    "mlkem768x25519-sha256": {
+      "family": "ML-KEM",
+      "category": 3,
+      "sources": [
+        "rfc-10042",
+        "fips-203"
+      ]
+    },
+    "AES-256-GCM": {
+      "family": "AES",
+      "category": null,
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "SHA-384": {
+      "family": "SHA-2",
+      "category": null,
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    },
+    "HMAC-SHA-384": {
+      "family": "HMAC",
+      "category": null,
+      "sources": [
+        "nist-pqc-faq"
+      ]
+    }
+  },
+  "strength": {
+    "curves": {
+      "secp256r1": 128,
+      "P-256": 128,
+      "prime256v1": 128,
+      "nistp256": 128,
+      "secp384r1": 192,
+      "P-384": 192,
+      "nistp384": 192,
+      "secp521r1": 256,
+      "P-521": 256,
+      "nistp521": 256,
+      "X25519": 128,
+      "Curve25519": 128,
+      "Ed25519": 128,
+      "X448": 224,
+      "Curve448": 224,
+      "Ed448": 224
+    },
+    "rsaKeyBits": [
+      {
+        "keyBits": 15360,
+        "bits": 256
+      },
+      {
+        "keyBits": 7680,
+        "bits": 192
+      },
+      {
+        "keyBits": 3072,
+        "bits": 128
+      },
+      {
+        "keyBits": 2048,
+        "bits": 112
+      },
+      {
+        "keyBits": 1024,
+        "bits": 80
+      }
+    ],
+    "categoryBits": {
+      "1": 128,
+      "2": 128,
+      "3": 192,
+      "4": 192,
+      "5": 256
+    },
+    "sources": [
+      "nist-sp-800-57",
+      "nist-pq-categories"
+    ]
+  },
+  "systems": [
+    {
+      "kind": "protocol",
+      "name": "ssh",
+      "feature": "key-agreement",
+      "options": [
+        {
+          "algorithm": "mlkem768x25519-sha256",
+          "minVersion": null
+        }
+      ],
+      "note": null,
+      "sources": [
+        "rfc-10042"
+      ]
+    },
+    {
+      "kind": "protocol",
+      "name": "wireguard",
+      "feature": "key-agreement",
+      "options": [],
+      "note": "WireGuard does not support a post-quantum key exchange; a post-quantum preshared key, for example from Rosenpass, can protect its sessions.",
+      "sources": [
+        "wireguard-protocol",
+        "rosenpass"
+      ]
+    }
+  ],
+  "generic": {
+    "signature": [
+      "ML-DSA-44",
+      "ML-DSA-65",
+      "ML-DSA-87"
+    ],
+    "key-agreement": [
+      "ML-KEM-512",
+      "ML-KEM-768",
+      "ML-KEM-1024"
+    ],
+    "kem": [
+      "ML-KEM-512",
+      "ML-KEM-768",
+      "ML-KEM-1024"
+    ],
+    "public-key-encryption": [
+      "ML-KEM-512",
+      "ML-KEM-768",
+      "ML-KEM-1024"
+    ],
+    "block-cipher": [
+      "AES-256-GCM"
+    ],
+    "aead": [
+      "AES-256-GCM"
+    ],
+    "hash": [
+      "SHA-384"
+    ],
+    "mac": [
+      "HMAC-SHA-384"
+    ]
+  },
+  "features": {
+    "signature": "signature",
+    "key-agreement": "key-agreement",
+    "kem": "key-agreement",
+    "public-key-encryption": "public-key-encryption",
+    "aead": "aead",
+    "block-cipher": "block-cipher",
+    "stream-cipher": "stream-cipher",
+    "hash": "hash",
+    "mac": "mac",
+    "kdf": "kdf",
+    "certificate-signature": "signature",
+    "ike-key-exchange": "key-agreement",
+    "ike-authentication": "signature",
+    "tls-key-exchange": "key-agreement",
+    "tls-authentication": "signature",
+    "ssh-key-exchange": "key-agreement",
+    "ssh-host-key": "signature",
+    "ssh-authentication": "signature",
+    "git-commit-signing": "signature"
+  },
+  "classicalFallback": {
+    "ssh": {
+      "identifier": "ecdsa-sha2-nistp521",
+      "maxBits": 128
+    }
+  }
+}

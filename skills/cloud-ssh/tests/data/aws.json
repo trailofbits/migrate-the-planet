@@ -1,0 +1,16 @@
+{
+  "KeyPairs": [
+    {
+      "KeyPairId": "key-00000000000000001",
+      "KeyType": "ed25519",
+      "KeyName": "ops-ed25519",
+      "PublicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdamAGCsQq31Uv+08lkBzoO4XLz2qYjJa8CGmj3B1Ea test-vector@example.test"
+    },
+    {
+      "KeyPairId": "key-00000000000000002",
+      "KeyType": "rsa",
+      "KeyName": "release-rsa",
+      "KeyFingerprint": "ab:ab:ab:ab:ab:ab:ab:ab:ab:ab:ab:ab:ab:ab:ab:ab:ab:ab:ab:ab"
+    }
+  ]
+}

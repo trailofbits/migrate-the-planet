@@ -1,0 +1,66 @@
+{
+  "schema": "mtp-findings/1",
+  "collector": "github-ssh",
+  "target": {
+    "id": "example-org",
+    "kind": "github-organization",
+    "name": "example-org",
+    "revision": null,
+    "members": [
+      "example-member-a",
+      "example-member-b"
+    ]
+  },
+  "uses": [
+    {
+      "id": "org-example-member-a-auth-1",
+      "title": "GitHub RSA authentication key",
+      "description": "The `example-org` member `example-member-a` has registered a 4096-bit RSA key for SSH authentication.",
+      "assetType": "related-crypto-material",
+      "protocol": "ssh",
+      "choice": "configuration",
+      "algorithms": [
+        {
+          "name": "RSA-4096",
+          "identifier": "ssh-rsa",
+          "family": "RSA",
+          "primitive": "signature",
+          "operation": "sign",
+          "parameters": {
+            "keyBits": 4096
+          },
+          "condition": null
+        }
+      ],
+      "systems": [
+        {
+          "kind": "service",
+          "name": "GitHub",
+          "feature": "ssh-authentication",
+          "version": null,
+          "supports": null
+        }
+      ],
+      "location": {
+        "kind": "user",
+        "values": [
+          "example-member-a"
+        ]
+      },
+      "evidence": [
+        {
+          "id": "k3",
+          "location": "https://api.github.com/users/example-member-a/keys",
+          "line": null,
+          "excerpt": "ssh-rsa AAAAB3NzaC1yc2E..."
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "location": "example-org",
+      "reason": "Only public members are listed."
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mtp-review-trace/1",
+  "title": "Repository review trace",
+  "description": "What the repository collector's model review did in one run: every lead and its decision, and each batch's turns and inspections. Written next to findings.json for measurement; no later stage reads it. It holds no secret values.",
+  "type": "object",
+  "required": ["schema", "target", "trailmark", "dependencies", "leads", "batches"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": "mtp-review-trace/1"},
+    "target": {
+      "type": "object",
+      "required": ["id", "name", "revision"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "name": {"type": "string", "minLength": 1},
+        "revision": {"type": "string", "minLength": 1}
+      }
+    },
+    "trailmark": {
+      "type": "boolean",
+      "description": "Whether Trailmark contributed call sites, enclosing units and the related inspection."
+    },
+    "dependencies": {
+      "description": "The cryptography libraries the manifests declare, as sent to the model.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["ecosystem", "name", "path", "line"],
+        "additionalProperties": false,
+        "properties": {
+          "ecosystem": {"type": "string", "minLength": 1},
+          "name": {"type": "string", "minLength": 1},
+          "path": {"type": "string", "minLength": 1},
+          "line": {"type": ["integer", "null"], "minimum": 1}
+        }
+      }
+    },
+    "leads": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "path", "line", "reasons", "role", "batch", "status", "reason"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "pattern": "^L[0-9]+$"},
+          "path": {"type": "string", "minLength": 1},
+          "line": {"type": "integer", "minimum": 1},
+          "reasons": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^(text|call):.+$"}},
+          "role": {"enum": ["task", "template", "vars", "config", "code", "test", "doc"]},
+          "batch": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "description": "Index into batches; null for a doc or test lead offered only as a hint."
+          },
+          "status": {
+            "enum": ["used", "dismissed", "unresolved", "not-reviewed", "hint"],
+            "description": "The model's decision; not-reviewed when its batch failed or the answer left it out; hint for doc and test leads."
+          },
+          "reason": {
+            "type": ["string", "null"],
+            "description": "The model's reason, or why the lead was not reviewed; null for a hint."
+          }
+        }
+      }
+    },
+    "batches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["components", "leads", "hints", "outcome", "error", "uses", "turns"],
+        "additionalProperties": false,
+        "properties": {
+          "components": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+          "leads": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^L[0-9]+$"}},
+          "hints": {"type": "integer", "minimum": 0, "description": "Hint files offered with the batch."},
+          "outcome": {"enum": ["answered", "not-reviewed"]},
+          "error": {"type": ["string", "null"]},
+          "uses": {"type": "integer", "minimum": 0, "description": "Uses in the model's answer, before citation checks and reconciliation."},
+          "turns": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["turn", "reply", "feedback", "inspections"],
+              "additionalProperties": false,
+              "properties": {
+                "turn": {"type": "integer", "minimum": 1},
+                "reply": {"enum": ["inspect", "answer", "invalid"]},
+                "feedback": {"type": ["string", "null"], "description": "Feedback sent with this turn's prompt."},
+                "inspections": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["action", "arguments", "resultSize", "repeated"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "action": {"enum": ["read", "search", "paths", "related"]},
+                      "arguments": {"type": "object"},
+                      "resultSize": {"type": "integer", "minimum": 0, "description": "Lines or rows returned; 0 for an error."},
+                      "repeated": {"type": "boolean", "description": "An identical earlier request; not served again."}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
