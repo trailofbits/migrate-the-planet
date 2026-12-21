@@ -160,6 +160,12 @@ No post-quantum replacement is supported by all of {systems}.
 
 {system} supports {family} through `{identifier}`.
 
+## recommend-host-key
+
+Verify the `ssh-mldsa44-ed25519` host key against the fingerprint published by {service}.
+Add the verified key to `~/.ssh/known_hosts`. With OpenSSH 10.6 or later, prefer this key
+by setting `HostKeyAlgorithms ^ssh-mldsa44-ed25519` in the host's section of `~/.ssh/config`.
+
 ## recommend-upgrade-signature
 
 Upgrade {system} to version {version} and replace the {current} key with an {selected} key.
@@ -303,6 +309,105 @@ Endpoint
 
 Organization
 
+## user-title
+
+SSH keys for {service} user {user}
+
+## user-intro
+
+This {service} account has {keys}.
+
+## user-authentication-one
+
+one SSH authentication key
+
+## user-authentication-many
+
+{count} SSH authentication keys
+
+## user-commit-signing-one
+
+one commit signing key
+
+## user-commit-signing-many
+
+{count} commit signing keys
+
+## user-dual-role
+
+If a key serves both roles, it appears in both tables.
+
+## user-grouped
+
+A count beside the username shows how many keys share the same type and recommendation.
+
+## key-colors
+
+Red in the "Currently used" column marks keys with a suggested replacement. Yellow marks
+classical keys stronger than P-256 ({bits} bits of security) with no identified post-quantum
+replacement. Green marks post-quantum keys.
+
+## key-gray
+
+Gray marks other keys without a suggested replacement.
+
+## key-authentication
+
+SSH authentication
+
+## key-commit-signing
+
+commit signing
+
+## key-migrate
+
+Migrate {current} keys to {target} for {role}.
+
+## key-verify
+
+Verify the post-quantum status of {current} first. If migration is needed, migrate to {target}
+for {role}.
+
+## review-manually
+
+Review manually
+
+## user-review-intro
+
+Gray means no replacement is suggested. The evidence does not establish the post-quantum
+status or classical strength of every key.
+
+## user-review
+
+For keys marked “Review manually”, verify the algorithm, its post-quantum status and its
+classical strength before deciding whether to replace the key.
+
+## user-secure
+
+Green indicates that all listed keys are post-quantum secure. No changes are needed.
+
+## user-vulnerable-one
+
+This key remains vulnerable to quantum attacks. It is marked yellow because it exceeds the
+{bits}-bit classical security threshold and no post-quantum replacement was identified.
+
+## user-vulnerable-many
+
+The classical keys shown in yellow remain vulnerable to quantum attacks. No post-quantum
+replacement was identified for them, and they exceed the {bits}-bit classical security
+threshold for an interim replacement.
+
+## user-fallback
+
+For rows that suggest `ecdsa-sha2-nistp521`, generate an interim classical key with
+`ssh-keygen -t ecdsa -b 521`. Choose an unused filename when prompted.
+This change does not provide post-quantum security.
+
+## user-register
+
+Register each replacement public key with {service} for the indicated role.
+Before removing an old key, verify that every role it served works with its replacement.
+
 ## org-title
 
 {org} SSH keys registered with {service}
@@ -315,10 +420,6 @@ Organization
 
 The tables list SSH keys registered for authentication or commit signing. A label such as (3 keys) means three keys share the displayed values. Where no post-quantum migration path is available, a suggested elliptic-curve key is an interim classical option. It does not provide post-quantum security.
 
-## org-colors
-
-Red in the "Currently used" column marks a key that is not post-quantum secure and has a suggested replacement. That replacement may still be classical when no post-quantum option is available. Yellow in that column marks a key with no suggested replacement; it does not mean the key is post-quantum secure.
-
 ## unknown-key-replacement
 
 No documented replacement
@@ -327,7 +428,7 @@ No documented replacement
 
 Authentication keys
 
-## table-signing
+## table-commit-signing
 
 Signing keys
 
@@ -346,6 +447,21 @@ Currently used
 ## column-target
 
 Suggested replacement
+
+## org-composite
+
+For migrations to {keys}, use OpenSSH 10.6 or later to generate a key
+with `ssh-keygen -t mldsa44-ed25519`. Choose an unused filename when prompted.
+
+## org-fallback
+
+Only for rows that suggest `ecdsa-sha2-nistp521`, generate an interim classical key with
+`ssh-keygen -t ecdsa -b 521 -f ~/.ssh/{file}_p521`.
+
+## org-register
+
+Register each new public key with {service} for the role shown in the table.
+Verify that the new key works for that role before removing the old registration.
 
 ## org-recommendation
 

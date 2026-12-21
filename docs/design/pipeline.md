@@ -89,7 +89,9 @@ records what it observed and nothing it would have to guess:
   `secp384r1`); ECDSA and ECDH with a curve are `ECDSA secp384r1` and `ECDH secp384r1`;
   `X25519`, `X448`, `Ed25519` and `Ed448` stand alone; RSA with a size is `RSA-4096`;
   ML-KEM and ML-DSA use their parameter set (`ML-KEM-768`); other names keep the vendor
-  spelling with hyphens before numbers (`HMAC-SHA-512`).
+  spelling with hyphens before numbers (`HMAC-SHA-512`). The SSH composite signature
+  `ssh-mldsa44-ed25519` is one `Composite-ML-DSA` row with parameter set `ML-DSA-44` and
+  curve `Ed25519`.
 - **systems**: the products, services or protocols that must support a replacement, e.g.
   `{"kind": "product", "name": "strongSwan", "feature": "certificate-signature", "version":
   "unknown"}` or `{"kind": "service", "name": "GitHub", "feature": "git-commit-signing"}`.
@@ -184,7 +186,9 @@ with AES-256-GCM and ECP384 is assessed for ECP384's key agreement only.
      feature is `unknown`): its `supports` list when present (`observed`), else the research
      answer for `(kind, name, feature)`;
    - the reference protocol entry for `(use.protocol, primitive)`, when one exists.
-   Options are algorithm names; names not in `reference.algorithms` are ignored.
+   Keep only observed or researched algorithms in `reference.algorithms` that apply to
+   the path's primitive. `ssh-mldsa44-ed25519` requires explicit support and only applies
+   to signature paths.
 2. Any system with no PQ option (`unsupported`, empty protocol options, or an observed list
    with no known replacement) → migration **No**, using that system's note.
 3. Else no constraining systems → options are `reference.generic[primitive]`, migration
@@ -231,7 +235,8 @@ as `unknown`, feature names or vocabulary values.
 - `recommendation`, from templates in `skills/evaluator/assets/text.md`:
   - Path Yes: names the system, the upgrade if any, and the selected replacement, e.g.
     "strongSwan 6.0.0 supports ML-KEM through `mlkem768`. Upgrade strongSwan to version
-    6.0.0 and configure `mlkem768` key exchange."
+    6.0.0 and configure `mlkem768` key exchange." For a service's composite SSH host key,
+    tell the client how to verify the published fingerprint and prefer that host key.
   - Path No because research found no support: one line with the `watch` link, e.g.
     "Stay up to date on [Apple's documentation on IKEv2 certificates](https://…) to see if
     support for post-quantum signatures becomes available." Null when a reference protocol
@@ -251,39 +256,73 @@ as `unknown`, feature names or vocabulary values.
 - Per-use **Target** row: repository name; `GitHub` or `GitLab` for account targets; the
   client or endpoint name otherwise. **Location** label: Path, User, Host or Endpoint.
 
-### Organizations, groups and projects
+### SSH keys for users, organizations, groups and projects
 
-A `github-organization`, `gitlab-group` or `gitlab-project` target becomes **one** use in the
-report, not one per member key:
+The collector records each key and role separately. The evaluator keeps each registration
+in `uses` with its original ID, individual judgment, migration path and source evidence.
+It writes one PDF finding in `pdfKeyInventories` for each nonempty GitHub user or
+organization, GitLab user, group or project, and cloud SSH inventory. Each finding lists
+its registrations in `useIds` and supplies the aggregate verdict, text and role tables.
+These assessments use templates without a model call. A target with no recorded keys
+appears only in Reviewed Targets and any applicable guide.
 
-- Title "`<org>` SSH keys registered with GitHub" (or GitLab); Algorithms row "GitHub SSH
-  keys"; Target "GitHub"; location label "Organization" with the organization name.
-- Post-quantum secure is No when any member key is not post-quantum secure; Migration path
-  available is the worst of the member keys' paths.
+For every SSH key registration, including post-quantum keys, the evaluator saves
+`uses[].cbom.role`. Other uses omit the field. Each registration must have one distinct
+`systems[].feature`. GitHub and GitLab use `ssh-authentication` or `git-commit-signing`.
+Cloud inventories require `ssh-authentication`. For AWS, Azure and DigitalOcean the evaluator
+also checks `keyRegistration.sourceKind`. It rejects conflicting or missing evidence.
+
+| Registration | Saved role | Appendix A |
+|---|---|---|
+| GitHub or GitLab authentication | `authentication` | Authentication |
+| GitHub or GitLab signing | `commit-signing` | Commit signing |
+| OS Login profile or Workspace Directory | `os-login-authentication` | OS Login authentication |
+| EC2 key pair (`registry`) | `instance-provisioning` | Instance provisioning |
+| Azure VM or scale set (`provisioning`) | `vm-provisioning` | VM provisioning |
+| Azure or DigitalOcean key (`registry`) | `registered-ssh-key` | Registered SSH key |
+
+- A user finding is titled "SSH keys for GitHub user `<username>`" (or GitLab). Its User
+  field gives the username. The description counts registrations by role, so a key
+  registered for both roles appears in both tables. When no change is suggested, the
+  description distinguishes post-quantum keys from stronger classical keys.
+  Without a confirmed post-quantum replacement, an unclassified key or a vulnerable
+  key of unknown strength gets "Review manually" in account inventories.
+- Organization, group and project findings use the title "`<org>` SSH keys registered with
+  GitHub" (or GitLab) and the Organization field gives the organization name.
+- The Target field names the service and the Algorithms field lists "GitHub SSH keys" or
+  "GitLab SSH keys". Post-quantum secure is No when any key is vulnerable. Migration path
+  available is the worst of the keys' paths.
 - Tables "Authentication keys" and "Signing keys" (omitted when empty) with columns
   Username, Currently used, Suggested replacement. Usernames and identifiers are code spans;
   "No change" is plain. The evaluator groups rows with the same username, key type, verdict
   and replacement, appending a count such as `(3 keys)` for three keys. The count is plain
   Open Sans text. "Currently used"
   contains the key's identifier (`ssh-ed25519`), the size for RSA keys
-  (`` `ssh-rsa` (4096 bits) ``), its post-quantum verdict, and an `action` of `replace` or
-  `no-change`. The reporter shades only the current key cell yellow for `no-change`;
-  otherwise it shades that cell according to the post-quantum verdict. The replacement is a
-  selected post-quantum identifier when a path exists; otherwise it is
-  `reference.classicalFallback.ssh.identifier` (`ecdsa-sha2-nistp521`) when
-  the key has at most `maxBits` (128) of classical security, or "No change" when it has more.
-- The description explains the count, the colors, and the classical fallback in
-  separate paragraphs. When any key uses the classical fallback, the recommendation
+  (`` `ssh-rsa` (4096 bits) ``), its post-quantum verdict, and the evaluator's action.
+- The PDF colors only the current key cell. A post-quantum key is green. Red means
+  `replace`. Yellow means `retain-classical`, reserved for known classical keys above
+  `reference.classicalFallback.ssh.maxBits` (128 bits) with no confirmed post-quantum
+  replacement. Other `no-change` keys are gray, including cloud keys at or below that
+  threshold with no documented replacement.
+- For each role with a confirmed signature migration path and a selected algorithm,
+  the table and recommendation name the post-quantum replacement. A key with unknown
+  status retains its Unknown verdict. The recommendation asks the reader to verify
+  the key first and migrate if needed. Where no path exists, account inventories
+  suggest the interim `ecdsa-sha2-nistp521` fallback only for known classical keys
+  at or below the threshold.
+- When any key uses the classical fallback, the recommendation
   gives the `ssh-keygen` command, the relevant registration role, and removal of obsolete
-  registrations after the replacement works where appropriate. The use's `cbom` and `basis`
-  retain the member keys individually.
+  registrations after the replacement works where appropriate. If the tables suggest
+  `ssh-mldsa44-ed25519`, include its OpenSSH version and generation command, preserve any
+  strength warnings, and scope each command to the matching rows.
 
 `basis` records each alternative's primitive, reference pointer and strength, and one entry
 per path: every constraining system with its source (`systems/<i>`, `answers/<i>`,
 `observed`, `generic/<primitive>`), the common options, the selected option and any upgrade.
 
-Uses are ordered by target, in Reviewed Targets order (group order, then input order), then
-by what the reader can act on: post-quantum
+Uses follow Reviewed Targets order (group order, then input order). SSH registrations
+retain collector order. Other uses within a target sort by what the reader can act on:
+post-quantum
 No with migration Yes, No, Unknown; then post-quantum Unknown; then Yes. Ties sort by protocol,
 then title.
 
@@ -294,21 +333,32 @@ whose saved verdict concerns public-key encryption, signatures, key agreement, o
 encapsulation. It omits standalone hashes, symmetric cryptography, and unknown uses without a
 public-key path. A mixed use remains when a public-key alternative supports the use's saved
 verdict; its description and recommendation remain as saved. The PDF executive summary counts
-only the printed findings, using their saved verdicts. The fixed layout contains the cover,
-Executive Summary, Cryptographic Use table, one page per visible use, Reviewed Targets, and
-Appendix A CBOM. The template supplies fixed headings, field labels, section intros, and the
+only the printed findings, using their saved verdicts. Each saved SSH inventory appears
+at its first registration. Every registration in that inventory links to the same finding
+from the appendix. The fixed layout contains the cover, Reviewed Targets, Executive Summary,
+Cryptographic Use table, one page per visible finding, and Appendix A CBOM.
+The template supplies fixed headings, field labels, section intros, and the
 executive summary's appendix link. A use's recommendation and `tables` follow its description.
 Table titles and column headers appear only where each table starts, even when its rows continue
 onto another page.
 Cells render code spans in monospace, like running text.
 
 The PDF appendix and CycloneDX 1.7 CBOM both retain every recorded algorithm, including hashes
-and symmetric cryptography, and every named protocol. The appendix groups algorithms by name,
-family, primitive and parameters, and lists each named protocol once. It shows recorded roles
-and parameters, with finding numbers linked to visible public-key uses; a dash marks components
-without a PDF finding. Distinct parameter sets remain separate rows.
+and symmetric cryptography, and every named protocol. CycloneDX identifies algorithms by
+name, family, primitive and parameters. The Component column in Appendix A shows only the
+algorithm or protocol name on one line. For SSH keys it uses the provider identifiers
+recorded in account and cloud inventories. For example, `ssh-ed25519` and
+`sk-ssh-ed25519@openssh.com` appear on separate rows even when they share one CycloneDX
+component. If the identifier is null, the Component column shows the algorithm name.
+Each distinct SSH key role gets its own row for that component and identifier. The row
+links only to findings with that role. Other algorithms show their primitive and operation.
+The appendix lists each named protocol once. A dash marks a component without a PDF finding.
+The saved SSH role does not affect CycloneDX component identity or occurrences.
 
 Backtick spans in descriptions, recommendations and summary text are printed in the report's
 monospace font without the backticks, and Markdown links in recommendations and summary text
 are printed as links; everything else is printed as given. The CBOM takes
-each algorithm's primitive and operation from its own row.
+each algorithm's primitive and operation from its own row. CycloneDX reads `uses` directly.
+For each SSH registration, only its own algorithm and protocol receive its evidence. Each
+occurrence has a `bom-ref` derived from the use ID, evidence index and component reference.
+This preserves both roles when a single public key and URL serve authentication and signing.

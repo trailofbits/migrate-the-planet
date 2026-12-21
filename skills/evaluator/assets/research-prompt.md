@@ -23,6 +23,11 @@ Rules:
     algorithms.
   - `unsupported` otherwise. Documentation rarely states that support is missing, so when you
     find no documented post-quantum support, the answer is `unsupported`.
+- For SSH services, check user authentication, Git commit signing and host signatures
+  independently. For the GitLab service, check GitLab.com. A server advertisement for one
+  role does not establish support for another. Use the exact composite algorithm name
+  (`ssh-mldsa44-ed25519`) when documented. Do not list its components as separate options
+  or treat the experimental `@openssh.com` variant as equivalent.
 - `options` lists each supported algorithm. `algorithm` must be exactly one of the allowed
   names. `minVersion` is the first release that supports it as a bare version number (`26`,
   `6.0.0`, not `iOS 26` or `macOS 26`), or null when versions do not apply (for example a

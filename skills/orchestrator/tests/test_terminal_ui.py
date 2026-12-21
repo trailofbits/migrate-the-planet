@@ -583,9 +583,9 @@ def test_ssh_picker_opens_name_then_scope_and_preserves_input(monkeypatch, tmp_p
             assert labels[:5] == [
                 "GitHub user",
                 "GitHub organization",
-                "Gitlab user",
-                "Gitlab group",
-                "Gitlab project",
+                "GitLab user",
+                "GitLab group",
+                "GitLab project",
             ]
             assert "GitHub SSH endpoint" in labels and "AWS EC2 key pairs" in labels
             assert choices.max_scroll_y == 0

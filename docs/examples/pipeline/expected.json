@@ -1,5 +1,5 @@
 {
-  "$comment": "Verdicts the evaluator must produce for these findings with this research and the committed reference. Uses appear in report order: by target, then actionable first. paths lists one entry per vulnerable primitive; selected is the identifier the system uses when research names one. watch is the research link the recommendation must contain (path No found by research), or null. An organization, group or project target becomes one use whose tables list each member key; tables with no rows are omitted.",
+  "$comment": "The evaluator keeps each SSH registration as a use. Each PDF inventory lists the registrations it covers. Paths record one entry per vulnerable primitive. The watch field is the research link the recommendation must contain, or null.",
   "uses": [
     {
       "id": "algo-ike-group",
@@ -95,21 +95,8 @@
       "watch": null
     },
     {
-      "id": "example-user-auth-1",
-      "postQuantum": "No",
-      "migration": "No",
-      "paths": [
-        {
-          "primitive": "signature",
-          "requiredBits": 128,
-          "selected": null,
-          "upgrade": null
-        }
-      ],
-      "watch": "https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent"
-    },
-    {
       "id": "example-user-signing-1",
+      "role": "commit-signing",
       "postQuantum": "No",
       "migration": "No",
       "paths": [
@@ -123,7 +110,8 @@
       "watch": "https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification"
     },
     {
-      "id": "example-org-ssh-keys",
+      "id": "example-user-auth-1",
+      "role": "authentication",
       "postQuantum": "No",
       "migration": "No",
       "paths": [
@@ -134,35 +122,22 @@
           "upgrade": null
         }
       ],
-      "watch": null,
-      "title": "example-org SSH keys registered with GitHub",
-      "algorithms": "GitHub SSH keys",
-      "target": "GitHub",
-      "locationLabel": "Organization",
-      "locations": [
-        "example-org"
-      ],
-      "tables": [
+      "watch": "https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent"
+    },
+    {
+      "id": "org-example-member-a-auth-1",
+      "role": "authentication",
+      "postQuantum": "No",
+      "migration": "No",
+      "paths": [
         {
-          "title": "Authentication keys",
-          "columns": [
-            "Username",
-            "Currently used",
-            "Suggested replacement"
-          ],
-          "rows": [
-            [
-              "`example-member-a`",
-              {
-                "text": "`ssh-rsa` (4096 bits)",
-                "postQuantum": "No",
-                "action": "replace"
-              },
-              "`ecdsa-sha2-nistp521`"
-            ]
-          ]
+          "primitive": "signature",
+          "requiredBits": 128,
+          "selected": null,
+          "upgrade": null
         }
-      ]
+      ],
+      "watch": "https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent"
     },
     {
       "id": "client-kex",
@@ -219,5 +194,99 @@
       ]
     }
   ],
-  "order": "Targets in Reviewed Targets order (group order, then input order). Within each target: post-quantum No with migration Yes, No, Unknown; then post-quantum Unknown; then Yes. Ties sort by protocol, then title."
+  "order": "Targets follow Reviewed Targets order. SSH registrations retain collector order. Other uses sort by post-quantum No with migration Yes, No, Unknown, then post-quantum Unknown, then Yes. Ties sort by protocol, then title.",
+  "pdfKeyInventories": [
+    {
+      "id": "example-user-ssh-keys",
+      "postQuantum": "No",
+      "migration": "No",
+      "title": "SSH keys for GitHub user example-user",
+      "algorithms": "GitHub SSH keys",
+      "target": "GitHub",
+      "locationLabel": "User",
+      "locations": [
+        "example-user"
+      ],
+      "tables": [
+        {
+          "title": "Authentication keys",
+          "columns": [
+            "Username",
+            "Currently used",
+            "Suggested replacement"
+          ],
+          "rows": [
+            [
+              "`example-user`",
+              {
+                "text": "`ssh-ed25519`",
+                "postQuantum": "No",
+                "action": "replace"
+              },
+              "`ecdsa-sha2-nistp521`"
+            ]
+          ]
+        },
+        {
+          "title": "Signing keys",
+          "columns": [
+            "Username",
+            "Currently used",
+            "Suggested replacement"
+          ],
+          "rows": [
+            [
+              "`example-user`",
+              {
+                "text": "`ecdsa-sha2-nistp256`",
+                "postQuantum": "No",
+                "action": "replace"
+              },
+              "`ecdsa-sha2-nistp521`"
+            ]
+          ]
+        }
+      ],
+      "useIds": [
+        "example-user-signing-1",
+        "example-user-auth-1"
+      ]
+    },
+    {
+      "id": "example-org-ssh-keys",
+      "postQuantum": "No",
+      "migration": "No",
+      "title": "example-org SSH keys registered with GitHub",
+      "algorithms": "GitHub SSH keys",
+      "target": "GitHub",
+      "locationLabel": "Organization",
+      "locations": [
+        "example-org"
+      ],
+      "tables": [
+        {
+          "title": "Authentication keys",
+          "columns": [
+            "Username",
+            "Currently used",
+            "Suggested replacement"
+          ],
+          "rows": [
+            [
+              "`example-member-a`",
+              {
+                "text": "`ssh-rsa` (4096 bits)",
+                "postQuantum": "No",
+                "action": "replace"
+              },
+              "`ecdsa-sha2-nistp521`"
+            ]
+          ]
+        }
+      ],
+      "useIds": [
+        "org-example-member-a-auth-1"
+      ]
+    }
+  ]
 }

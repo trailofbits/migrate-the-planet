@@ -4,6 +4,9 @@ import base64
 import re
 
 LENGTH_SIZE = 4
+MLDSA44_ED25519 = "ssh-mldsa44-ed25519"
+# draft-ietf-sshm-composite-sigs-01, section 4.1.1.1. Both keys occupy one SSH string.
+MLDSA44_ED25519_BYTES = 1312 + 32
 CURVES = {"nistp256": "secp256r1", "nistp384": "secp384r1", "nistp521": "secp521r1"}
 CURVE_LABELS = {"secp256r1": "P-256", "secp384r1": "P-384", "secp521r1": "P-521"}
 FFDH_BITS = {"1": 1024, "14": 2048, "15": 3072, "16": 4096, "17": 6144, "18": 8192}
@@ -86,6 +89,11 @@ def public_key(line: str) -> tuple[dict, str]:
 
 def key_algorithm(key_type: str, blob: bytes) -> tuple[dict, str]:
     """Describe a decoded SSH public key."""
+    if key_type == MLDSA44_ED25519:
+        material, end = read_string(blob, LENGTH_SIZE + len(key_type))
+        if len(material) != MLDSA44_ED25519_BYTES or end != len(blob):
+            raise ValueError(f"invalid {key_type} public key payload")
+        return host_signature(key_type, None), "ML-DSA-44 + Ed25519"
     base = key_type.removeprefix("sk-").removesuffix("@openssh.com")
     security = " security-key" if key_type.startswith("sk-") else ""
     if base == "ssh-ed25519":
@@ -129,6 +137,8 @@ def offered_kex(names: list[str]) -> list[str]:
 
 def host_signature(name: str, rsa_bits: int | None) -> dict:
     """Return the algorithm row for a host key signature algorithm."""
+    if name == MLDSA44_ED25519:
+        return row(name, "Composite-ML-DSA", SIGN, name, parameterSet="ML-DSA-44", curve="Ed25519")
     if name == "ssh-ed25519":
         return row("Ed25519", "EdDSA", SIGN, name, curve="Ed25519")
     if name.startswith("ecdsa-sha2-") and name[11:] in CURVES:

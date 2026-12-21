@@ -82,6 +82,24 @@
     if run.url == none { body } else { link(run.url, text(fill: rgb("#ad2b43"), body)) }
   }
 })
+#section-intro("Reviewed Targets",
+  [The assessment consisted of an automated review of the following targets.])
+#for target in report.targets {
+  v(17.55pt)
+  block(sticky: true, text(font: display-font, size: 11pt, weight: "medium", fill: red,
+                           target.group))
+  v(6.5pt)
+  for (i, t) in target.entries.enumerate() {
+    if i > 0 { v(2.74pt) }
+    set text(font: mono)
+    if t.revision == none {
+      block(wrap(t.name, 468pt))
+    } else {
+      grid(columns: (180pt, 1fr), wrap(t.name, 175pt), wrap(t.revision, 288pt))
+    }
+  }
+}
+#pagebreak()
 #section-intro("Executive Summary", paragraph(report.summary.first()))
 #for runs in report.summary.slice(1) {
   v(15.21pt)
@@ -186,12 +204,12 @@
       ..("Component", "Role", "Findings").map(name =>
         text(weight: "semibold", name))),
     ..rows.map(row => (
-      table.cell({
-        text(weight: "semibold", wrap(row.name, 196pt))
-        linebreak()
-        text(size: 8pt, fill: rgb("#576675"), wrap(
-          if row.parameters == "" { row.kind } else { row.kind + " · " + row.parameters },
-          196pt))
+      table.cell(context {
+        let name = text(weight: "semibold", row.name)
+        let width = measure(name).width
+        let available = columns.first() - 14pt
+        set text(size: (available / width) * 1em) if width > available
+        name
       }),
       wrap(row.roles, 151pt),
       if row.findings.len() == 0 { [—] } else {
@@ -210,8 +228,10 @@
     marked(cell-text(c), width)
   })
 } else if type(c) == dictionary {
-  let fill = if c.action == "no-change" { "#fff2b3" }
-             else { status-colors(c.postQuantum).first() }
+  let fill = if c.postQuantum == "Yes" { status-colors("Yes").first() }
+             else if c.action == "replace" { status-colors("No").first() }
+             else if c.action == "retain-classical" { "#fff2b3" }
+             else { status-colors("Unknown").first() }
   table.cell(fill: rgb(fill), marked(c.text, width))
 } else { marked(c, width) }
 #let key-table(t) = {
@@ -245,9 +265,11 @@
 
 #v(28pt)
 #section-intro("Cryptographic Use",
-  [This report lists the public-key cryptography identified across all reviewed targets. Each
-   finding describes a distinct cryptographic use. The same key or algorithm may occur multiple
-   times if it is used in different contexts.])
+  [This report lists the public-key cryptography identified across all reviewed targets.
+   #if report.pdfKeyInventories.len() > 0 [
+     Each SSH key inventory appears as one finding with a separate table for each role.
+   ]
+   The same key or algorithm may occur multiple times if it is used in different contexts.])
 #if report.uses.len() > 0 { v(15.35pt); summary(report.uses) }
 #for (index, u) in report.uses.enumerate() {
   pagebreak(); v(3.5pt)
@@ -289,27 +311,10 @@
   }
 }
 #pagebreak()
-#section-intro("Reviewed Targets",
-  [The assessment consisted of an automated review of the following targets.])
-#for target in report.targets {
-  v(17.55pt)
-  block(sticky: true, text(font: display-font, size: 11pt, weight: "medium", fill: red,
-                           target.group))
-  v(6.5pt)
-  for (i, t) in target.entries.enumerate() {
-    if i > 0 { v(2.74pt) }
-    set text(font: mono)
-    if t.revision == none {
-      block(wrap(t.name, 468pt))
-    } else {
-      grid(columns: (180pt, 1fr), wrap(t.name, 175pt), wrap(t.revision, 288pt))
-    }
-  }
-}
-#pagebreak()
 #section-intro("Appendix A: Cryptographic Bill of Materials",
-  [Each algorithm and named protocol appears once per distinct parameter set. Finding numbers
-   link to the public-key uses in this report; a dash means no migration finding is shown.])
+  [This table lists algorithms and named protocols. Separate rows distinguish parameter sets,
+   provider-specific SSH key identifiers and SSH key roles. Select a finding number to read its
+   assessment. A dash means no finding is shown.])
 #label("cbom-appendix")
 #if report.humanCbom.len() > 0 {
   v(15.35pt)

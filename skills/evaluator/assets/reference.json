@@ -37,6 +37,10 @@
       "title": "RFC 10042: ML-KEM hybrid key exchange for SSH",
       "url": "https://www.rfc-editor.org/rfc/rfc10042.html"
     },
+    "ssh-composite-signatures": {
+      "title": "Post-Quantum Composite Signatures in SSH (Internet-Draft, section 4.1.1)",
+      "url": "https://datatracker.ietf.org/doc/html/draft-ietf-sshm-composite-sigs-01#section-4.1.1"
+    },
     "wireguard-protocol": {
       "title": "WireGuard protocol: Noise IK with Curve25519 and an optional preshared key",
       "url": "https://www.wireguard.com/protocol/"
@@ -692,6 +696,14 @@
       "category": 5,
       "sources": [
         "fips-205"
+      ]
+    },
+    "ssh-mldsa44-ed25519": {
+      "family": "Composite-ML-DSA",
+      "category": 2,
+      "sources": [
+        "ssh-composite-signatures",
+        "fips-204"
       ]
     },
     "mlkem768x25519-sha256": {

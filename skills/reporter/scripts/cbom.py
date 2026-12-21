@@ -5,6 +5,7 @@ from copy import deepcopy
 from functools import cache
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 from jsonschema import Draft7Validator, FormatChecker
 from referencing import Registry, Resource
@@ -13,6 +14,18 @@ from referencing.jsonschema import DRAFT7
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
 SCHEMAS = Path(__file__).resolve().parents[3] / "schemas"
 NO_PROTOCOL = {"none", "unknown"}
+SSH_INVENTORIES = {
+    "github-user",
+    "github-organization",
+    "gitlab-user",
+    "gitlab-group",
+    "gitlab-project",
+    "gcp-os-login-profile",
+    "gcp-ssh-directory",
+    "aws-ssh-inventory",
+    "azure-ssh-inventory",
+    "digitalocean-ssh-inventory",
+}
 
 Record = dict[str, Any]
 
@@ -74,8 +87,8 @@ def occurrence(evidence: Record) -> Record:
     return row
 
 
-def site_order(site: Record) -> tuple[str, int, str]:
-    return site["location"], site.get("line", 0), site["additionalContext"]
+def site_order(site: Record) -> tuple[str, int, str, str]:
+    return site["location"], site.get("line", 0), site["additionalContext"], site.get("bom-ref", "")
 
 
 def curve_fields(curve: str) -> Record:
@@ -102,18 +115,25 @@ class Assets:
 
     def __init__(self) -> None:
         self.items: dict[str, Record] = {}
-        self.sites: dict[str, list[Record]] = {}
+        self.sites: dict[str, dict[tuple[str, int, str, str], Record]] = {}
         self.functions: dict[str, set[str]] = {}
         self.refs: dict[str, set[str]] = {}
 
-    def add(self, ref: str, item: Record, evidence: list[Record]) -> None:
+    def add(self, ref: str, item: Record, use: Record) -> None:
         if self.items.setdefault(ref, item) != item:
             raise ValueError(f"{ref}: conflicting algorithm parameters across uses")
-        sites = self.sites.setdefault(ref, [])
-        sites.extend(o for o in map(occurrence, evidence) if o not in sites)
+        sites = self.sites.setdefault(ref, {})
+        cbom = use["cbom"]
+        for index, evidence in enumerate(cbom["evidence"]):
+            site = occurrence(evidence)
+            if cbom["target"]["kind"] in SSH_INVENTORIES:
+                # A key used for both roles can have identical location and excerpt.
+                registration = quote(use["id"], safe="")
+                site["bom-ref"] = f"occurrence/{registration}/{index}/{ref}"
+            sites[site_order(site)] = site
 
-    def add_use(self, cbom: Record) -> None:
-        evidence = cbom["evidence"]
+    def add_use(self, use: Record) -> None:
+        cbom = use["cbom"]
         algorithm_refs = set()
         for algorithm in cbom["algorithms"]:
             # Each distinct family, primitive and parameter set is its own component.
@@ -122,19 +142,17 @@ class Assets:
             function = vocabulary()[1][algorithm["operation"]]
             properties = algorithm_properties(algorithm)
             item = component(ref, name, "algorithm", "algorithmProperties", properties)
-            self.add(ref, item, evidence)
+            self.add(ref, item, use)
             self.functions.setdefault(ref, set()).update([function] if function else [])
             algorithm_refs.add(ref)
         if cbom["protocol"] not in NO_PROTOCOL:
-            ref = self.add_protocol(cbom["protocol"], evidence)
+            ref = self.add_protocol(cbom["protocol"], use)
             self.refs[ref] |= algorithm_refs
 
-    def add_protocol(self, name: str, evidence: list[Record]) -> str:
+    def add_protocol(self, name: str, use: Record) -> str:
         ref = protocol_ref(name)
         kind = name if name in registry_values()[2] else "other"
-        self.add(
-            ref, component(ref, name, "protocol", "protocolProperties", {"type": kind}), evidence
-        )
+        self.add(ref, component(ref, name, "protocol", "protocolProperties", {"type": kind}), use)
         self.refs.setdefault(ref, set())
         return ref
 
@@ -147,7 +165,8 @@ class Assets:
                 crypto["algorithmProperties"]["cryptoFunctions"] = sorted(self.functions[ref])
             if self.refs.get(ref):
                 crypto["protocolProperties"]["cryptoRefArray"] = sorted(self.refs[ref])
-            item["evidence"] = {"occurrences": sorted(self.sites[ref], key=site_order)}
+            sites = self.sites[ref]
+            item["evidence"] = {"occurrences": [sites[key] for key in sorted(sites)]}
             rows.append(item)
         return rows
 
@@ -165,7 +184,7 @@ def project(assessment: Record) -> bytes:
     """Return the validated CBOM bytes; the output depends only on the assessment."""
     assets = Assets()
     for use in assessment["uses"]:
-        assets.add_use(use["cbom"])
+        assets.add_use(use)
     bom = {
         "bomFormat": "CycloneDX",
         "specVersion": "1.7",

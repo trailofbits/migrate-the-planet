@@ -8,7 +8,7 @@ from typing import Any
 
 import progress
 import typst
-from cbom import ASSETS, SCHEMAS, load, project
+from cbom import ASSETS, SCHEMAS, SSH_INVENTORIES, load, project
 from human_cbom import rows as human_cbom_rows
 from jsonschema import Draft202012Validator
 
@@ -34,44 +34,76 @@ def public_key_use(use: dict[str, Any]) -> bool:
     return bool(alternatives)
 
 
-def report_summary(assessment: dict[str, Any], uses: list[dict[str, Any]]) -> list[list[dict]]:
+def report_summary(
+    assessment: dict[str, Any], uses: list[dict[str, Any]], finding_numbers: dict[int, int]
+) -> list[list[dict]]:
     """Count only the saved verdicts printed in the public-key report."""
     vulnerable = sum(use["postQuantum"] == "No" for use in uses)
     unknown = sum(use["postQuantum"] == "Unknown" for use in uses)
-    migration = "post-quantum migration"
-    if vulnerable == 0:
-        sentence = f"This assessment identified no public-key uses that require {migration}."
-    elif vulnerable == 1:
-        sentence = f"This assessment identified one public-key use that requires {migration}."
+    if vulnerable == 1:
+        sentence = "One public-key finding calls for post-quantum migration."
     else:
-        sentence = f"This assessment identified {vulnerable} public-key uses requiring {migration}."
+        count = vulnerable or "No"
+        sentence = f"{count} public-key findings call for post-quantum migration."
     if unknown == 1:
-        sentence += " Additionally, one public-key use has an undetermined algorithm."
+        sentence += " One finding involves an undetermined algorithm."
     elif unknown > 1:
-        sentence += f" Additionally, {unknown} public-key uses have undetermined algorithms."
+        sentence += f" {unknown} findings involve undetermined algorithms."
     summary = [[{"text": sentence, "url": None}]]
     # The evaluator's remaining paragraph is guidance for key agreement.
     if any(
         algorithm["primitive"] == "key-agreement"
-        for use in uses
+        for number, use in enumerate(assessment["uses"], 1)
+        if number in finding_numbers
         for algorithm in use["cbom"]["algorithms"]
     ):
         summary.extend(assessment["summary"][1:])
     return summary
 
 
-def report_view(assessment: dict[str, Any]) -> dict[str, Any]:
-    visible = [
-        (number, use) for number, use in enumerate(assessment["uses"], 1) if public_key_use(use)
-    ]
-    uses = [use for _, use in visible]
-    finding_numbers = {
-        source_number: report_number for report_number, (source_number, _) in enumerate(visible, 1)
+def key_inventories(assessment: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """Check that the saved PDF inventories cover each SSH registration exactly once."""
+    registrations = {
+        use["id"]: use["cbom"]["target"]
+        for use in assessment["uses"]
+        if use["cbom"]["target"]["kind"] in SSH_INVENTORIES
     }
+    groups = {}
+    for inventory in assessment["pdfKeyInventories"]:
+        targets = set()
+        for use_id in inventory["useIds"]:
+            if use_id not in registrations:
+                raise ReportError(f"Unknown or repeated SSH registration {use_id}")
+            target = registrations.pop(use_id)
+            targets.add((target["id"], target["kind"], target["name"]))
+            groups[use_id] = inventory
+        if len(targets) != 1:
+            raise ReportError(f"PDF inventory {inventory['id']} mixes SSH targets")
+    if registrations:
+        raise ReportError(f"Missing PDF inventory for SSH registration {next(iter(registrations))}")
+    return groups
+
+
+def report_view(assessment: dict[str, Any]) -> dict[str, Any]:
+    """Print each inventory once and link every covered registration to that finding."""
+    groups = key_inventories(assessment)
+    group_numbers = {}
+    finding_numbers = {}
+    uses = []
+    for source, use in enumerate(assessment["uses"], 1):
+        if group := groups.get(use["id"]):
+            first = group["useIds"][0]
+            if first not in group_numbers:
+                uses.append(group)
+                group_numbers[first] = len(uses)
+            finding_numbers[source] = group_numbers[first]
+        elif public_key_use(use):
+            uses.append(use)
+            finding_numbers[source] = len(uses)
     return {
         **assessment,
         "uses": uses,
-        "summary": report_summary(assessment, uses),
+        "summary": report_summary(assessment, uses, finding_numbers),
         "humanCbom": human_cbom_rows(assessment, finding_numbers),
     }
 

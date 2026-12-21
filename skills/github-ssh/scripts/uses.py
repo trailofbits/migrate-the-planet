@@ -202,7 +202,11 @@ def host_key_uses(target_id: str, endpoint: Endpoint, ids: Ids, location: dict) 
         ",".join(endpoint.default.host_key_offers or []),
     )
     confirmed = [name for name, _ in endpoint.signatures]
-    supports = {"algorithms": confirmed, "evidence": [offers["id"]]}
+    # A missing composite signature in a partial result cannot rule out a migration path.
+    unconfirmed = set(endpoint.default.host_key_offers or []) - set(confirmed)
+    supports = None
+    if endpoint.default.host_key_offers and algorithms.MLDSA44_ED25519 not in unconfirmed:
+        supports = {"algorithms": confirmed, "evidence": [offers["id"]]}
     bits = rsa_bits(endpoint)
     uses = []
     for name, fingerprint in endpoint.signatures:

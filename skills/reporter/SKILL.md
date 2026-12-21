@@ -7,14 +7,23 @@ description: >-
 
 # Report an assessment
 
+## Contents
+
+- [Report format](#report-format)
+- [Progress](#progress)
+
+## Report format
+
 The reporter reads only `assessment.json` (`schemas/assessment.schema.json`). It prints the
 assessment's descriptions, recommendations and verdicts as given. It never infers an algorithm
 from prose or reassesses a verdict. The template in `assets/report.typ` supplies headings,
 table headers, field labels and section intros.
-The executive summary links to Appendix A, which groups each distinct algorithm and named
-protocol from `uses[].cbom` into a human-readable CBOM. Its rows show recorded parameters and
-roles; finding numbers link to the detailed uses. Algorithm rows with different parameters
-stay separate, matching the CycloneDX component identities.
+The executive summary links to Appendix A, which lists algorithms and named protocols from
+`uses[].cbom` with their roles and finding links. The Component column shows only the
+algorithm or protocol name on one line. For SSH key inventories it uses the provider
+identifier when recorded. Distinct parameter sets keep separate rows. The Role column prints
+the label for the evaluator's saved `uses[].cbom.role`. Different roles or identifiers get
+separate rows with their own finding links, even for the same CycloneDX component.
 When `githubSshKeyExchange` is present, Appendix B prints its saved GitHub SSH connection
 check and configuration example. The appendix is absent when that field is `null`.
 Backtick spans in descriptions, recommendations and summary runs print in Roboto Mono without

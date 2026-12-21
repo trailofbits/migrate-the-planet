@@ -1,7 +1,10 @@
+import base64
+import hashlib
 import json
 
 import collect
 import conftest
+import pytest
 from conftest import assert_valid
 
 
@@ -165,3 +168,39 @@ def test_client_through_port_443_uses_the_service_host_keys(http, ssh):
     assert findings["gaps"] == []
     probes = [c for c in ssh["commands"] if "-vvvNT" in c]
     assert all(c[c.index("-p") + 1] == "443" and "HostKeyAlias=github.com" in c for c in probes)
+
+
+GITLAB = {"id": "gl", "kind": "gitlab-endpoint", "endpoint": "gitlab.com:22"}
+COMPOSITE = "ssh-mldsa44-ed25519"
+
+
+def test_gitlab_pinned_composite_host_key(ssh, monkeypatch):
+    monkeypatch.setattr(conftest, "SERVER_HOST_KEYS", ["ssh-ed25519", COMPOSITE])
+    findings = collect.collect(GITLAB)
+    assert_valid(findings)
+    assert findings["gaps"] == []
+    _, classical, composite = findings["uses"]
+    assert classical["systems"][0]["supports"]["algorithms"] == ["ssh-ed25519", COMPOSITE]
+    assert composite["algorithms"][0]["family"] == "Composite-ML-DSA"
+    assert composite["evidence"][1]["excerpt"] == f"{COMPOSITE} SHA256:fp-{COMPOSITE}"
+    key = composite["evidence"][2]["excerpt"]
+    blob = base64.b64decode(key.split()[1], validate=True)
+    fingerprint = base64.b64encode(hashlib.sha256(blob).digest()).decode().rstrip("=")
+    assert fingerprint == "GPQejtZppT30ZIAkUg/zDhPJ8CDF7Zrn7bBE0EJO+co"
+
+
+@pytest.mark.parametrize("old_client", [True, False])
+def test_unconfirmed_composite_offer_is_a_gap(ssh, monkeypatch, old_client):
+    monkeypatch.setattr(conftest, "SERVER_HOST_KEYS", ["ssh-ed25519", COMPOSITE])
+    if old_client:
+        ssh["testable"] = ["ssh-ed25519"]
+        reason = "local OpenSSH client cannot test"
+    else:
+        ssh["failed"] = COMPOSITE
+        reason = "Host key verification failed"
+    findings = collect.collect(GITLAB)
+    assert_valid(findings)
+    _, classical = findings["uses"]
+    assert classical["systems"][0]["supports"] is None
+    assert COMPOSITE in classical["evidence"][0]["excerpt"]
+    assert reason in findings["gaps"][0]["reason"]

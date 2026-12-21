@@ -112,7 +112,7 @@ def ssh(monkeypatch):
         if command[1] == "-V":
             return 0, "", state["version"]
         if command[1] == "-Q":
-            return 0, "\n".join(SERVER_HOST_KEYS[:3]), ""
+            return 0, "\n".join(state.get("testable", SERVER_HOST_KEYS[:3])), ""
         if "-G" in command:
             return 0, state["config"][command[-1]], ""
         options = dict(arg.split("=", 1) for arg in command if "=" in arg)
@@ -123,6 +123,8 @@ def ssh(monkeypatch):
             return 255, "", "Unable to negotiate with 192.0.2.1 port 22: no matching key exchange"
         port = command[command.index("-p") + 1]
         signature = options.get("HostKeyAlgorithms", "ssh-ed25519")
+        if signature == state.get("failed"):
+            return 255, "", "Host key verification failed."
         return 0, "", handshake_log(host, port, kex, signature)
 
     monkeypatch.setattr(probe, "run", run)

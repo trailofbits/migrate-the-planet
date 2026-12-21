@@ -488,7 +488,7 @@ def test_organization_replacement_column():
             "`ecdsa-sha2-nistp521`",
         ],
         [
-            {"text": "`ecdsa-sha2-nistp384`", "postQuantum": "No", "action": "no-change"},
+            {"text": "`ecdsa-sha2-nistp384`", "postQuantum": "No", "action": "retain-classical"},
             "No change",
         ],
         [
@@ -522,7 +522,7 @@ def test_organization_groups_identical_key_rows():
     ]
 
 
-def test_p521_key_keeps_pq_verdict_and_no_change_action():
+def test_p521_key_keeps_pq_verdict_and_retains_classical_key():
     p521 = {
         **algorithm("ECDSA secp521r1", "ECDSA", curve="secp521r1"),
         "identifier": "ecdsa-sha2-nistp521",
@@ -534,7 +534,7 @@ def test_p521_key_keeps_pq_verdict_and_no_change_action():
     assert row[1] == {
         "text": "`ecdsa-sha2-nistp521`",
         "postQuantum": "No",
-        "action": "no-change",
+        "action": "retain-classical",
     }
     assert row[2] == "No change"
 
@@ -670,3 +670,339 @@ def test_every_verdict_pair_has_a_report_rank():
         for migration in ("Yes", "No", "Unknown"):
             assert (verdict, migration) in evaluate.RANK
     assert ("Yes", "N/A") in evaluate.RANK
+
+
+COMPOSITE = "ssh-mldsa44-ed25519"
+
+
+def gitlab_service(feature, supports=None):
+    return {**product("GitLab", feature, version=None, supports=supports), "kind": "service"}
+
+
+def test_gitlab_composite_host_key_path_from_observed_support():
+    observed = {"algorithms": ["ssh-ed25519", COMPOSITE], "evidence": ["e1"]}
+    service = gitlab_service("ssh-host-key", observed)
+    row = algorithm("Ed25519", "EdDSA", curve="Ed25519")
+    finding = use([row], [service], "ssh")
+    assert evaluate.questions([{"uses": [finding]}], REFERENCE) == []
+    result = run(assessor(), finding)
+    assert (result["postQuantum"], result["migration"]) == ("No", "Yes")
+    assert result["basis"]["paths"][0]["selected"] == COMPOSITE
+    message = result["recommendation"]
+    assert f"`{COMPOSITE}`" in message
+    assert "HostKeyAlgorithms ^ssh-mldsa44-ed25519" in message
+    assert "OpenSSH 10.6" in message
+    assert "fingerprint" in message and "`~/.ssh/known_hosts`" in message
+    assert "Replace the Ed25519 key" not in message and "ssh-keygen" not in message
+
+
+def test_researched_host_key_preference_preserves_strength_warning():
+    service = gitlab_service("ssh-host-key")
+    research = answer(
+        "GitLab",
+        "ssh-host-key",
+        "supported",
+        [("ML-DSA-44", None)],
+        identifiers={"ML-DSA-44": COMPOSITE},
+    )
+    row = algorithm("ECDSA secp384r1", "ECDSA", curve="secp384r1")
+    finding = use([row], [service], "ssh")
+    result = run(assessor([{**research, "kind": "service"}]), finding)
+    message = result["recommendation"]
+    assert "HostKeyAlgorithms" in message and "192-bit" in message
+
+
+def test_gitlab_research_distinguishes_ssh_roles_and_excludes_composite_keys():
+    row = algorithm("Ed25519", "EdDSA", curve="Ed25519")
+    composite = algorithm(COMPOSITE, "Composite-ML-DSA", curve="Ed25519", parameterSet="ML-DSA-44")
+    roles = ["git-commit-signing", "ssh-authentication", "ssh-host-key"]
+    uses = [use([row], [gitlab_service(role)], "ssh") for role in roles]
+    findings = [use([composite], [gitlab_service(role)], "ssh") for role in roles]
+    assert evaluate.questions([{"uses": findings}], REFERENCE) == []
+    assert [q["feature"] for q in evaluate.questions([{"uses": uses}], REFERENCE)] == roles
+    for finding in findings:
+        result = run(assessor(), finding)
+        assert (result["postQuantum"], result["migration"]) == ("Yes", "N/A")
+        assert result["recommendation"] is None
+
+
+@pytest.mark.parametrize("kind", ["gitlab-group", "gitlab-project", "gitlab-user"])
+@pytest.mark.parametrize("signing_supported", [True, False])
+def test_gitlab_inventory_matches_instructions_to_replacements(kind, signing_supported):
+    auth = answer("GitLab", "ssh-authentication", "supported", [(COMPOSITE, None)])
+    if kind == "gitlab-project":
+        auth = answer(
+            "GitLab",
+            "ssh-authentication",
+            "supported",
+            [("ML-DSA-44", None)],
+            identifiers={"ML-DSA-44": COMPOSITE},
+        )
+    signing = {**auth, "feature": "git-commit-signing"}
+    if not signing_supported:
+        signing = answer("GitLab", "git-commit-signing", "unsupported")
+    a = assessor([{**row, "kind": "service"} for row in (auth, signing)])
+    classical = algorithm("Ed25519", "EdDSA", curve="Ed25519")
+    strong = algorithm("ECDSA secp384r1", "ECDSA", curve="secp384r1")
+    pq = algorithm(COMPOSITE, "Composite-ML-DSA", parameterSet="ML-DSA-44", curve="Ed25519")
+    classical["identifier"] = "ssh-ed25519"
+    strong["identifier"] = "ecdsa-sha2-nistp384"
+    pq["identifier"] = COMPOSITE
+    keys = [
+        use([row], [gitlab_service(feature)], "ssh") | {"id": key}
+        for key, row, feature in [
+            ("auth", classical, "ssh-authentication"),
+            ("strong", strong, "ssh-authentication"),
+            ("pq", pq, "ssh-authentication"),
+            ("sign", classical, "git-commit-signing"),
+        ]
+    ]
+    target = {"id": "gl", "kind": kind, "name": "example"}
+    result = a.key_inventory(target, keys, {u["id"]: a.judge(u) for u in keys})
+    auth_table, signing_table = result["tables"]
+    assert [r[2] for r in auth_table["rows"]] == [f"`{COMPOSITE}`", f"`{COMPOSITE}`", "No change"]
+    assert [r[1]["action"] for r in auth_table["rows"]] == ["replace", "replace", "no-change"]
+    assert auth_table["rows"][2][1]["postQuantum"] == "Yes"
+    assert "Green" in result["description"] and "Red" in result["description"]
+    replacement = COMPOSITE if signing_supported else "ecdsa-sha2-nistp521"
+    assert signing_table["rows"][0][2] == f"`{replacement}`"
+    message = result["recommendation"]
+    roles = "SSH authentication and commit signing" if signing_supported else "SSH authentication"
+    assert f"Migrate `ssh-ed25519` keys to `{COMPOSITE}` for {roles}." in message
+    assert message.count("Migrate `ssh-ed25519`") == 1
+    assert f"Migrate `ecdsa-sha2-nistp384` keys to `{COMPOSITE}` for SSH authentication." in message
+    if kind == "gitlab-user":
+        assert "Gray" not in result["description"]
+    assert "OpenSSH 10.6" in message and "ssh-keygen -t mldsa44-ed25519" in message
+    assert "192-bit" in message and "secp384r1" in message
+    assert ("ssh-keygen -t ecdsa" in message) is not signing_supported
+    if not signing_supported:
+        assert "`ecdsa-sha2-nistp521`" in message
+        assert "For keys marked for replacement" not in message
+        if kind == "gitlab-user":
+            assert "~/.ssh/gitlab_p521" not in message
+            assert "every role" in message
+
+
+def test_documented_composite_identifier_takes_precedence():
+    service = gitlab_service("ssh-authentication")
+    option = answer(
+        "GitLab",
+        "ssh-authentication",
+        "supported",
+        [(COMPOSITE, None)],
+        identifiers={COMPOSITE: "MLDSA44_ED25519"},
+    )
+    row = algorithm("Ed25519", "EdDSA", curve="Ed25519")
+    finding = use([row], [service], "ssh")
+    result = run(assessor([{**option, "kind": "service"}]), finding)
+    assert result["basis"]["paths"][0]["selected"] == "MLDSA44_ED25519"
+    assert "Replace the Ed25519 key" in result["recommendation"]
+    assert "HostKeyAlgorithms" not in result["recommendation"]
+
+
+@pytest.mark.parametrize("observed", [True, False])
+@pytest.mark.parametrize("feature", ["unknown", "ssh-key-exchange", "ssh-authentication"])
+def test_mixed_ssh_support_keeps_composite_keys_on_signature_paths(observed, feature):
+    exchange = "mlkem768x25519-sha256"
+    options = [exchange, COMPOSITE]
+    supports = {"algorithms": options, "evidence": ["e1"]} if observed else None
+    service = gitlab_service(feature, supports)
+    research = answer("GitLab", feature, "supported", [(name, None) for name in options])
+    a = assessor([] if observed else [{**research, "kind": "service"}])
+    ecdh = algorithm("X25519", "ECDH", "key-agreement", curve="X25519")
+    finding = use([ecdh], [service], "unknown")
+    signing = use([algorithm("Ed25519", "EdDSA")], [service], "unknown")
+    if feature == "unknown":
+        questions = evaluate.questions([{"uses": [finding, signing]}], REFERENCE)
+        assert len(questions) == (0 if observed else 1)
+    if feature != "ssh-authentication":
+        path = run(a, finding)["basis"]["paths"][0]
+        assert path["selected"] == exchange
+        assert path["options"] == [exchange]
+    if feature != "ssh-key-exchange":
+        path = run(a, signing)["basis"]["paths"][0]
+        assert path["selected"] == COMPOSITE
+        assert path["options"] == [COMPOSITE]
+
+
+@pytest.mark.parametrize(
+    ("name", "family", "curve", "expected", "explanation"),
+    [
+        ("ecdsa-sha2-nistp384", "ECDSA", "secp384r1", ("No", "No"), "vulnerable"),
+        (COMPOSITE, "Composite-ML-DSA", "Ed25519", ("Yes", "N/A"), "post-quantum secure"),
+    ],
+)
+def test_user_no_change_is_distinct_from_pq_status(name, family, curve, expected, explanation):
+    service = gitlab_service("ssh-authentication")
+    system = answer("GitLab", "ssh-authentication", "unsupported")
+    a = assessor([{**system, "kind": "service"}])
+    row = {**algorithm(name, family, curve=curve), "identifier": name}
+    key = use([row], [service], "ssh")
+    key["location"] = {"kind": "user", "values": ["alice"]}
+    target = {"id": "gl", "kind": "gitlab-user", "name": "alice"}
+    finding = a.key_inventory(target, [key], {key["id"]: a.judge(key)})
+    assert (finding["postQuantum"], finding["migration"]) == expected
+    assert finding["recommendation"] is None
+    assert "one SSH authentication key" in finding["description"]
+    assert explanation in finding["description"]
+    if expected[0] == "No":
+        assert "This key remains vulnerable" in finding["description"]
+        assert "no post-quantum replacement was identified" in finding["description"]
+        assert "yellow" in finding["description"]
+        assert "128-bit classical security threshold" in finding["description"]
+    assert ("Green" in finding["description"]) == (expected[0] == "Yes")
+    assert "signing" not in finding["description"]
+    action = "retain-classical" if expected[0] == "No" else "no-change"
+    assert finding["tables"][0]["rows"][0][1:] == [
+        {"text": f"`{name}`", "postQuantum": expected[0], "action": action},
+        "No change",
+    ]
+
+
+@pytest.mark.parametrize("supports_pq", [False, True])
+@pytest.mark.parametrize("mixed", [False, True])
+def test_unclassified_user_key_verifies_before_any_confirmed_migration(supports_pq, mixed):
+    auth = gitlab_service("ssh-authentication")
+    unknown = algorithm("ssh-future@example.com", "unknown")
+    unknown["identifier"] = unknown["name"]
+    keys = [use([unknown], [auth], "ssh")]
+    if mixed:
+        ed = algorithm("Ed25519", "EdDSA", curve="Ed25519")
+        ed["identifier"] = "ssh-ed25519"
+        keys.append(use([ed], [gitlab_service("git-commit-signing")], "ssh") | {"id": "sign"})
+    research = answer("GitLab", "ssh-authentication", "unsupported")
+    if supports_pq:
+        research = answer("GitLab", "ssh-authentication", "supported", [(COMPOSITE, None)])
+    signing = answer("GitLab", "git-commit-signing", "unsupported")
+    a = assessor([{**row, "kind": "service"} for row in (research, signing)])
+    target = {"id": "gl", "kind": "gitlab-user", "name": "alice"}
+    finding = a.key_inventory(target, keys, {key["id"]: a.judge(key) for key in keys})
+    action = "replace" if supports_pq else "no-change"
+    assert finding["tables"][0]["rows"][0][1:] == [
+        {"text": "`ssh-future@example.com`", "postQuantum": "Unknown", "action": action},
+        f"`{COMPOSITE}`" if supports_pq else "Review manually",
+    ]
+    assert "vulnerable" not in finding["description"]
+    assert ("Gray" in finding["description"]) is not supports_pq
+    message = finding["recommendation"]
+    assert ("Review manually" in message) is not supports_pq
+    individual = run(a, keys[0], target)
+    assert "Verify the post-quantum status" in individual["recommendation"]
+    for text in (message, individual["recommendation"]):
+        assert (COMPOSITE in text) is supports_pq
+        if supports_pq:
+            expected = f"If migration is needed, migrate to `{COMPOSITE}` for SSH authentication"
+            assert expected in text
+    assert ("ssh-keygen -t mldsa44-ed25519" in message) is supports_pq
+    assert ("ssh-keygen -t ecdsa" in message) is mixed
+    assert ("ecdsa-sha2-nistp521" in message) is mixed
+
+
+@pytest.mark.parametrize(
+    ("curve", "supported", "expected"),
+    [
+        ("other", False, "Review manually"),
+        ("other", True, "`ML-DSA-44`"),
+        ("secp384r1", True, "`ML-DSA-44`"),
+    ],
+)
+def test_user_strength_controls_fallback_and_warnings(curve, supported, expected):
+    system = answer("GitLab", "ssh-authentication", "unsupported")
+    if supported:
+        system = answer("GitLab", "ssh-authentication", "supported", [("ML-DSA-44", None)])
+    a = assessor([{**system, "kind": "service"}])
+    row = algorithm(f"ECDSA {curve}", "ECDSA", curve=curve)
+    row["identifier"] = f"ecdsa-{curve}"
+    key = use([row], [gitlab_service("ssh-authentication")], "ssh")
+    target = {"id": "gl", "kind": "gitlab-user", "name": "alice"}
+    finding = a.key_inventory(target, [key], {key["id"]: a.judge(key)})
+    assert finding["tables"][0]["rows"][0][2] == expected
+    assert "ssh-keygen" not in finding["recommendation"]
+    assert ("192-bit" in finding["recommendation"]) == (curve == "secp384r1")
+    assert "exceeds" not in finding["description"]
+
+
+@pytest.mark.parametrize(
+    ("kind", "service"),
+    [
+        ("github-user", "GitHub"),
+        ("github-organization", "GitHub"),
+        ("gitlab-group", "GitLab"),
+        ("aws-ssh-inventory", "Amazon EC2"),
+        ("gcp-ssh-directory", "Google Cloud OS Login"),
+    ],
+)
+def test_noncomposite_migration_names_the_target_and_preserves_shortfall(kind, service):
+    role = "ssh-authentication"
+    auth = answer(service, role, "supported", [("ML-DSA-44", None)])
+    a = assessor([auth])
+    current = algorithm("ECDSA secp384r1", "ECDSA", curve="secp384r1")
+    current["identifier"] = "ecdsa-sha2-nistp384"
+    key = use([current], [product(service, role)], "ssh")
+    target = {"id": "inventory", "kind": kind, "name": "example"}
+    finding = a.key_inventory(target, [key], {key["id"]: a.judge(key)})
+    row = finding["tables"][0]["rows"][0]
+    assert row[1]["action"] == "replace" and row[2] == "`ML-DSA-44`"
+    message = finding["recommendation"]
+    assert "Migrate `ecdsa-sha2-nistp384` keys to `ML-DSA-44` for SSH authentication." in message
+    assert "192-bit" in message
+    assert "ssh-keygen" not in message and "commit signing" not in message
+
+
+def test_distinct_signature_targets_for_authentication_and_signing():
+    roles = [("ssh-authentication", "ML-DSA-44"), ("git-commit-signing", "ML-DSA-65")]
+    a = assessor([answer("GitLab", role, "supported", [(name, None)]) for role, name in roles])
+    current = algorithm("Ed25519", "EdDSA", curve="Ed25519")
+    current["identifier"] = "ssh-ed25519"
+    keys = [use([current], [product("GitLab", role)], "ssh") | {"id": role} for role, _ in roles]
+    target = {"id": "gitlab", "kind": "gitlab-project", "name": "example"}
+    finding = a.key_inventory(target, keys, {key["id"]: a.judge(key) for key in keys})
+    assert [t["rows"][0][2] for t in finding["tables"]] == ["`ML-DSA-44`", "`ML-DSA-65`"]
+    message = finding["recommendation"]
+    assert "Migrate `ssh-ed25519` keys to `ML-DSA-44` for SSH authentication." in message
+    assert "Migrate `ssh-ed25519` keys to `ML-DSA-65` for commit signing." in message
+
+
+@pytest.mark.parametrize(
+    ("family", "curve", "action"),
+    [
+        ("ECDSA", "secp256r1", "no-change"),
+        ("ECDSA", "secp384r1", "retain-classical"),
+        ("ECDSA", "unlisted", "no-change"),
+        ("unknown", "secp384r1", "no-change"),
+    ],
+)
+def test_cloud_without_replacement_reserves_yellow_for_strong_classical(family, curve, action):
+    role = "ssh-authentication"
+    a = assessor([answer("Amazon EC2", role, "unsupported")])
+    current = algorithm("example", family, curve=curve)
+    current["identifier"] = "example"
+    key = use([current], [product("Amazon EC2", role)], "ssh")
+    target = {"id": "aws", "kind": "aws-ssh-inventory", "name": "example"}
+    finding = a.key_inventory(target, [key], {key["id"]: a.judge(key)})
+    row = finding["tables"][0]["rows"][0]
+    assert row[1]["action"] == action
+    assert row[2] == "No documented replacement"
+    assert finding["recommendation"] is None
+    assert "Gray" in finding["description"] and "128" in finding["description"]
+
+
+@pytest.mark.parametrize(
+    ("kind", "feature", "source"),
+    [
+        ("aws-ssh-inventory", "ssh-authentication", "provisioning"),
+        ("digitalocean-ssh-inventory", "ssh-authentication", "provisioning"),
+        ("azure-ssh-inventory", "git-commit-signing", "registry"),
+        ("azure-ssh-inventory", "ssh-authentication", None),
+        ("gcp-ssh-directory", "git-commit-signing", None),
+        ("gcp-os-login-profile", "ssh-authentication", "registry"),
+        ("gitlab-project", "ssh-authentication", "provisioning"),
+    ],
+)
+def test_inventory_rejects_conflicting_registration(kind, feature, source):
+    key = use([], [product("service", feature)], "ssh")
+    if source:
+        key["keyRegistration"] = {"sourceKind": source}
+    with pytest.raises(SystemExit, match=f"u1.*{kind}.*(feature|sourceKind)"):
+        assessor().cbom(key, TARGET | {"kind": kind})
