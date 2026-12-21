@@ -407,7 +407,7 @@ def test_picker_keeps_targets_when_returning_from_model_selection(
     ("target", "label"),
     [
         ({"kind": "github-user", "username": "fegge"}, "GitHub user fegge (SSH keys)"),
-        ({"kind": "gitlab-user", "username": "foo"}, "Gitlab user foo (SSH keys)"),
+        ({"kind": "gitlab-user", "username": "foo"}, "GitLab user foo (SSH keys)"),
         (
             {
                 "kind": "github-organization",
@@ -418,11 +418,11 @@ def test_picker_keeps_targets_when_returning_from_model_selection(
         ),
         (
             {"kind": "gitlab-group", "group": "team/ops", "scope": "direct"},
-            "Gitlab group team/ops (SSH keys)",
+            "GitLab group team/ops (SSH keys)",
         ),
         (
             {"kind": "gitlab-project", "project": "team/ops/app", "scope": "all-visible"},
-            "Gitlab project team/ops/app (SSH keys)",
+            "GitLab project team/ops/app (SSH keys)",
         ),
     ],
 )

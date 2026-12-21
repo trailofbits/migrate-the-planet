@@ -56,9 +56,9 @@ CLOUD_EXPORT_FORMATS = {
 SSH_ACCOUNTS = {
     "github-user": ("GitHub user", "username", "GitHub username"),
     "github-organization": ("GitHub organization", "organization", "GitHub organization"),
-    "gitlab-user": ("Gitlab user", "username", "GitLab username"),
-    "gitlab-group": ("Gitlab group", "group", "GitLab group path"),
-    "gitlab-project": ("Gitlab project", "project", "GitLab project path"),
+    "gitlab-user": ("GitLab user", "username", "GitLab username"),
+    "gitlab-group": ("GitLab group", "group", "GitLab group path"),
+    "gitlab-project": ("GitLab project", "project", "GitLab project path"),
 }
 SSH_KEYS = (
     *((kind, label) for kind, (label, _, _) in SSH_ACCOUNTS.items()),
