@@ -134,11 +134,30 @@ def test_cloud_ssh_replay_prints_simplified_key_tables(tmp_path: Path, monkeypat
     for name in ("Example OS Login profile", "Example AWS sandbox", "Example DigitalOcean team"):
         assert squeeze(name) in reviewed
 
-    by_target = {use["cbom"]["target"]["id"]: use for use in assessment["uses"]}
+    registrations = {u["id"]: u["cbom"] for u in assessment["uses"]}
+    by_target = {
+        registrations[group["useIds"][0]]["target"]["id"]: group
+        for group in assessment["pdfKeyInventories"]
+    }
     assert by_target.keys() == EXPECTED.keys()
+    bom = json.loads((out / "cbom.cdx.json").read_text())
+    for item in bom["components"]:
+        expected = sorted(
+            (evidence["location"], evidence["excerpt"])
+            for registration in registrations.values()
+            if item["name"] in ("ssh", registration["algorithms"][0]["name"])
+            for evidence in registration["evidence"]
+        )
+        sites = item["evidence"]["occurrences"]
+        assert sorted((site["location"], site["additionalContext"]) for site in sites) == expected
+        assert len({site["bom-ref"] for site in sites}) == len(sites)
     for target, (title, keys) in EXPECTED.items():
         findings = json.loads((out / "findings" / f"{target}.json").read_text())
         assert findings["gaps"] == []
+        assert by_target[target]["useIds"] == [u["id"] for u in findings["uses"]]
+        for use in findings["uses"]:
+            assert registrations[use["id"]]["evidence"] == use["evidence"]
+            assert registrations[use["id"]]["algorithms"] == use["algorithms"]
 
         (table,) = by_target[target]["tables"]
         assert table["columns"] == COLUMNS

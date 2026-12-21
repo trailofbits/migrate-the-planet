@@ -11,6 +11,7 @@
     "githubSshKeyExchange",
     "targets",
     "summary",
+    "pdfKeyInventories",
     "uses"
   ],
   "additionalProperties": false,
@@ -114,6 +115,11 @@
         }
       }
     },
+    "pdfKeyInventories": {
+      "description": "One PDF finding per nonempty SSH inventory, linked to the original registrations in uses.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/pdfKeyInventory"}
+    },
     "uses": {
       "type": "array",
       "items": {
@@ -123,6 +129,33 @@
   },
   "$defs": {
     "use": {
+      "type": "object",
+      "$ref": "#/$defs/finding",
+      "required": ["basis", "cbom"],
+      "unevaluatedProperties": false,
+      "properties": {
+        "tables": {"maxItems": 0},
+        "basis": {"$ref": "#/$defs/basis"},
+        "cbom": {"$ref": "#/$defs/cbom"}
+      }
+    },
+    "pdfKeyInventory": {
+      "type": "object",
+      "$ref": "#/$defs/finding",
+      "required": ["useIds"],
+      "unevaluatedProperties": false,
+      "properties": {
+        "tables": {"minItems": 1},
+        "useIds": {
+          "description": "Collector use IDs for the registrations covered by this PDF finding.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "finding": {
       "type": "object",
       "required": [
         "id",
@@ -135,11 +168,8 @@
         "locations",
         "description",
         "recommendation",
-        "tables",
-        "basis",
-        "cbom"
+        "tables"
       ],
-      "additionalProperties": false,
       "properties": {
         "id": {
           "type": "string",
@@ -194,7 +224,7 @@
         "description": {
           "type": "string",
           "minLength": 1,
-          "description": "Collector description plus one evaluator sentence that says in plain words what needs migration here and why (or that it is already post-quantum secure). Markdown limited to inline code spans."
+          "description": "Description of the individual use or PDF key inventory. Markdown limited to inline code spans."
         },
         "recommendation": {
           "type": [
@@ -205,7 +235,7 @@
           "description": "Evaluator recommendation, or null. Markdown limited to inline code spans and links ([Apple's documentation on IKEv2 certificates](https://...)); links come only from research sources."
         },
         "tables": {
-          "description": "Tables printed after the description, e.g. an organization's registered SSH keys. Empty for most uses. A cell is Markdown text or {text, postQuantum, action} for a key. The evaluator groups rows with identical displayed values and appends a count such as (2 keys) after the username. Cell text is Markdown limited to inline code spans: usernames and algorithm identifiers are code spans, set in monospace; the count is plain text set in Open Sans.",
+          "description": "Tables printed after the PDF inventory description. Empty for individual uses. A cell is Markdown text or {text, postQuantum, action} for a key. The evaluator groups rows with identical displayed values and appends a count such as (2 keys) after the username. Cell text is Markdown limited to inline code spans: usernames and algorithm identifiers are code spans, set in monospace; the count is plain text set in Open Sans.",
           "type": "array",
           "items": {
             "type": "object",
@@ -273,12 +303,6 @@
               }
             }
           }
-        },
-        "basis": {
-          "$ref": "#/$defs/basis"
-        },
-        "cbom": {
-          "$ref": "#/$defs/cbom"
         }
       }
     },

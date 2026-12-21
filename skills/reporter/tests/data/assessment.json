@@ -51,7 +51,7 @@
   "summary": [
     [
       {
-        "text": "This assessment identified five uses of cryptography that are not post-quantum secure and require migration. Additionally, the review identified one use of cryptography where the algorithm could not be determined (`roles/wireguard/tasks/keys.yml`).",
+        "text": "This assessment identified 10 uses of cryptography that are not post-quantum secure and require migration. Additionally, the review identified one use of cryptography where the algorithm could not be determined.",
         "url": null
       }
     ],
@@ -475,19 +475,19 @@
       "title": "GitHub P-256 signing key",
       "postQuantum": "No",
       "migration": "No",
-      "algorithms": "secp256r1",
+      "algorithms": "ECDSA secp256r1",
       "target": "GitHub",
       "locationLabel": "User",
       "locations": [
         "example-user"
       ],
-      "description": "The GitHub user example-user has configured a P-256 Git commit signing key. This key is not post-quantum secure and needs to be migrated. However, GitHub does not support post-quantum SSH signing keys for Git commit signing.",
-      "recommendation": null,
+      "description": "The GitHub user `example-user` has configured a P-256 Git commit signing key. The ECDSA secp256r1 signature is not post-quantum secure and needs to be migrated. GitHub does not currently support post-quantum secure signature algorithms for Git commit signing.",
+      "recommendation": "Stay up to date on [GitHub's documentation on commit signature verification](https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification) to see if support for post-quantum signatures becomes available.",
       "tables": [],
       "basis": {
         "alternatives": [
           {
-            "name": "secp256r1",
+            "name": "ECDSA secp256r1",
             "family": "ECDSA",
             "postQuantum": "no",
             "reference": "families/ECDSA",
@@ -505,7 +505,7 @@
                 "name": "GitHub",
                 "feature": "git-commit-signing",
                 "version": null,
-                "source": "answers/2",
+                "source": "answers/4",
                 "options": []
               }
             ],
@@ -525,7 +525,7 @@
         "protocol": "ssh",
         "algorithms": [
           {
-            "name": "secp256r1",
+            "name": "ECDSA secp256r1",
             "identifier": "ecdsa-sha2-nistp256",
             "family": "ECDSA",
             "primitive": "signature",
@@ -542,6 +542,82 @@
             "location": "https://api.github.com/users/example-user/ssh_signing_keys",
             "line": null,
             "excerpt": "ecdsa-sha2-nistp256 AAAAE2VjZHNh..."
+          }
+        ]
+      }
+    },
+    {
+      "id": "example-user-auth-1",
+      "title": "GitHub Ed25519 authentication key",
+      "postQuantum": "No",
+      "migration": "No",
+      "algorithms": "Ed25519",
+      "target": "GitHub",
+      "locationLabel": "User",
+      "locations": [
+        "example-user"
+      ],
+      "description": "The GitHub user `example-user` has registered an Ed25519 key for SSH authentication. The Ed25519 signature is not post-quantum secure and needs to be migrated. GitHub does not currently support post-quantum secure signature algorithms for SSH authentication keys.",
+      "recommendation": "Stay up to date on [GitHub's documentation on supported SSH key types](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent) to see if support for post-quantum signatures becomes available.",
+      "tables": [],
+      "basis": {
+        "alternatives": [
+          {
+            "name": "Ed25519",
+            "family": "EdDSA",
+            "postQuantum": "no",
+            "reference": "families/EdDSA",
+            "strengthBits": 128,
+            "primitive": "signature"
+          }
+        ],
+        "paths": [
+          {
+            "primitive": "signature",
+            "requiredBits": 128,
+            "systems": [
+              {
+                "kind": "service",
+                "name": "GitHub",
+                "feature": "ssh-authentication",
+                "version": null,
+                "source": "answers/5",
+                "options": []
+              }
+            ],
+            "options": [],
+            "selected": null,
+            "upgrade": null
+          }
+        ]
+      },
+      "cbom": {
+        "target": {
+          "id": "example-user",
+          "kind": "github-user",
+          "name": "example-user"
+        },
+        "assetType": "related-crypto-material",
+        "protocol": "ssh",
+        "algorithms": [
+          {
+            "name": "Ed25519",
+            "identifier": "ssh-ed25519",
+            "family": "EdDSA",
+            "primitive": "signature",
+            "operation": "sign",
+            "parameters": {
+              "curve": "Ed25519"
+            },
+            "condition": null
+          }
+        ],
+        "evidence": [
+          {
+            "id": "k2",
+            "location": "https://api.github.com/users/example-user/keys",
+            "line": null,
+            "excerpt": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5..."
           }
         ]
       }
@@ -649,60 +725,19 @@
       }
     },
     {
-      "id": "example-org-ssh-keys",
-      "title": "example-org SSH keys registered with GitHub",
+      "id": "org-example-member-a-auth-1",
+      "title": "GitHub RSA authentication key",
       "postQuantum": "No",
       "migration": "No",
-      "algorithms": "GitHub SSH keys",
+      "algorithms": "RSA-4096",
       "target": "GitHub",
-      "locationLabel": "Organization",
+      "locationLabel": "User",
       "locations": [
-        "example-org"
+        "example-member-a"
       ],
-      "description": "The following tables list the SSH keys registered for authentication or commit signing together with their post-quantum migration status. If a post-quantum migration path is not available, we recommend migrating to elliptic curve algorithms with a bit-level security greater than 128 (i.e. 384-bit or 521-bit keys).",
-      "recommendation": "Replace weak keys by generating a new key using `ssh-keygen -t ecdsa -b 521 -f ~/.ssh/github_p521`, and then registering the public key with GitHub for the corresponding role (authentication or commit signing).",
-      "tables": [
-        {
-          "title": "Authentication keys",
-          "columns": [
-            "Username",
-            "Currently used",
-            "Suggested replacement"
-          ],
-          "rows": [
-            [
-              "`example-member-a`",
-              "`ssh-rsa`",
-              "`ecdsa-sha2-nistp521`"
-            ],
-            [
-              "`example-member-a`",
-              "`ssh-ed25519`",
-              "`ecdsa-sha2-nistp521`"
-            ],
-            [
-              "`example-member-b`",
-              "`ecdsa-sha2-nistp384`",
-              "No change"
-            ]
-          ]
-        },
-        {
-          "title": "Signing keys",
-          "columns": [
-            "Username",
-            "Currently used",
-            "Suggested replacement"
-          ],
-          "rows": [
-            [
-              "`example-member-b`",
-              "`ssh-ed25519`",
-              "`ecdsa-sha2-nistp521`"
-            ]
-          ]
-        }
-      ],
+      "description": "The `example-org` member `example-member-a` has registered a 4096-bit RSA key for SSH authentication. The RSA-4096 signature is not post-quantum secure and needs to be migrated. GitHub does not currently support post-quantum secure signature algorithms for SSH authentication keys.",
+      "recommendation": "Stay up to date on [GitHub's documentation on supported SSH key types](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent) to see if support for post-quantum signatures becomes available.",
+      "tables": [],
       "basis": {
         "alternatives": [
           {
@@ -710,23 +745,7 @@
             "family": "RSA",
             "postQuantum": "no",
             "reference": "families/RSA",
-            "strengthBits": 152,
-            "primitive": "signature"
-          },
-          {
-            "name": "Ed25519",
-            "family": "EdDSA",
-            "postQuantum": "no",
-            "reference": "families/EdDSA",
             "strengthBits": 128,
-            "primitive": "signature"
-          },
-          {
-            "name": "secp384r1",
-            "family": "ECDSA",
-            "postQuantum": "no",
-            "reference": "families/ECDSA",
-            "strengthBits": 192,
             "primitive": "signature"
           }
         ],
@@ -740,15 +759,7 @@
                 "name": "GitHub",
                 "feature": "ssh-authentication",
                 "version": null,
-                "source": "answers/2",
-                "options": []
-              },
-              {
-                "kind": "service",
-                "name": "GitHub",
-                "feature": "git-commit-signing",
-                "version": null,
-                "source": "answers/2",
+                "source": "answers/5",
                 "options": []
               }
             ],
@@ -777,16 +788,148 @@
               "keyBits": 4096
             },
             "condition": null
-          },
+          }
+        ],
+        "evidence": [
+          {
+            "id": "k3",
+            "location": "https://api.github.com/users/example-member-a/keys",
+            "line": null,
+            "excerpt": "ssh-rsa AAAAB3NzaC1yc2E..."
+          }
+        ]
+      }
+    },
+    {
+      "id": "org-example-member-a-auth-2",
+      "title": "GitHub Ed25519 SSH authentication key",
+      "postQuantum": "No",
+      "migration": "No",
+      "algorithms": "Ed25519",
+      "target": "GitHub",
+      "locationLabel": "User",
+      "locations": [
+        "example-member-a"
+      ],
+      "description": "The `example-org` member `example-member-a` has registered a key for SSH authentication. The Ed25519 signature is not post-quantum secure and needs to be migrated. GitHub does not currently support post-quantum secure signature algorithms for SSH authentication keys.",
+      "recommendation": "Stay up to date on [GitHub's documentation on supported SSH key types](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent) to see if support for post-quantum signatures becomes available.",
+      "tables": [],
+      "basis": {
+        "alternatives": [
+          {
+            "name": "Ed25519",
+            "family": "EdDSA",
+            "postQuantum": "no",
+            "reference": "families/EdDSA",
+            "strengthBits": 128,
+            "primitive": "signature"
+          }
+        ],
+        "paths": [
+          {
+            "primitive": "signature",
+            "requiredBits": 128,
+            "systems": [
+              {
+                "kind": "service",
+                "name": "GitHub",
+                "feature": "ssh-authentication",
+                "version": null,
+                "source": "answers/5",
+                "options": []
+              }
+            ],
+            "options": [],
+            "selected": null,
+            "upgrade": null
+          }
+        ]
+      },
+      "cbom": {
+        "target": {
+          "id": "example-org",
+          "kind": "github-organization",
+          "name": "example-org"
+        },
+        "assetType": "related-crypto-material",
+        "protocol": "ssh",
+        "algorithms": [
           {
             "name": "Ed25519",
             "identifier": "ssh-ed25519",
             "family": "EdDSA",
             "primitive": "signature",
             "operation": "sign",
-            "parameters": {},
+            "parameters": {
+              "curve": "Ed25519"
+            },
             "condition": null
-          },
+          }
+        ],
+        "evidence": [
+          {
+            "id": "k4",
+            "location": "https://api.github.com/users/example-member-a/keys",
+            "line": null,
+            "excerpt": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5..."
+          }
+        ]
+      }
+    },
+    {
+      "id": "org-example-member-b-auth-1",
+      "title": "GitHub secp384r1 SSH authentication key",
+      "postQuantum": "No",
+      "migration": "No",
+      "algorithms": "secp384r1",
+      "target": "GitHub",
+      "locationLabel": "User",
+      "locations": [
+        "example-member-b"
+      ],
+      "description": "The `example-org` member `example-member-b` has registered a key for SSH authentication. The secp384r1 signature is not post-quantum secure and needs to be migrated. GitHub does not currently support post-quantum secure signature algorithms for SSH authentication keys.",
+      "recommendation": "Stay up to date on [GitHub's documentation on supported SSH key types](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent) to see if support for post-quantum signatures becomes available.",
+      "tables": [],
+      "basis": {
+        "alternatives": [
+          {
+            "name": "secp384r1",
+            "family": "ECDSA",
+            "postQuantum": "no",
+            "reference": "families/ECDSA",
+            "strengthBits": 192,
+            "primitive": "signature"
+          }
+        ],
+        "paths": [
+          {
+            "primitive": "signature",
+            "requiredBits": 192,
+            "systems": [
+              {
+                "kind": "service",
+                "name": "GitHub",
+                "feature": "ssh-authentication",
+                "version": null,
+                "source": "answers/5",
+                "options": []
+              }
+            ],
+            "options": [],
+            "selected": null,
+            "upgrade": null
+          }
+        ]
+      },
+      "cbom": {
+        "target": {
+          "id": "example-org",
+          "kind": "github-organization",
+          "name": "example-org"
+        },
+        "assetType": "related-crypto-material",
+        "protocol": "ssh",
+        "algorithms": [
           {
             "name": "secp384r1",
             "identifier": "ecdsa-sha2-nistp384",
@@ -801,23 +944,81 @@
         ],
         "evidence": [
           {
-            "id": "k3",
-            "location": "https://api.github.com/users/example-member-a/keys",
-            "line": null,
-            "excerpt": "ssh-rsa AAAAB3NzaC1yc2E..."
-          },
-          {
-            "id": "k4",
-            "location": "https://api.github.com/users/example-member-a/keys",
-            "line": null,
-            "excerpt": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5..."
-          },
-          {
             "id": "k5",
             "location": "https://api.github.com/users/example-member-b/keys",
             "line": null,
             "excerpt": "ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQ..."
-          },
+          }
+        ]
+      }
+    },
+    {
+      "id": "org-example-member-b-signing-1",
+      "title": "GitHub Ed25519 commit signing key",
+      "postQuantum": "No",
+      "migration": "No",
+      "algorithms": "Ed25519",
+      "target": "GitHub",
+      "locationLabel": "User",
+      "locations": [
+        "example-member-b"
+      ],
+      "description": "The `example-org` member `example-member-b` has registered a key for commit signing. The Ed25519 signature is not post-quantum secure and needs to be migrated. GitHub does not currently support post-quantum secure signature algorithms for Git commit signing.",
+      "recommendation": "Stay up to date on [GitHub's documentation on commit signature verification](https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification) to see if support for post-quantum signatures becomes available.",
+      "tables": [],
+      "basis": {
+        "alternatives": [
+          {
+            "name": "Ed25519",
+            "family": "EdDSA",
+            "postQuantum": "no",
+            "reference": "families/EdDSA",
+            "strengthBits": 128,
+            "primitive": "signature"
+          }
+        ],
+        "paths": [
+          {
+            "primitive": "signature",
+            "requiredBits": 128,
+            "systems": [
+              {
+                "kind": "service",
+                "name": "GitHub",
+                "feature": "git-commit-signing",
+                "version": null,
+                "source": "answers/4",
+                "options": []
+              }
+            ],
+            "options": [],
+            "selected": null,
+            "upgrade": null
+          }
+        ]
+      },
+      "cbom": {
+        "target": {
+          "id": "example-org",
+          "kind": "github-organization",
+          "name": "example-org"
+        },
+        "assetType": "related-crypto-material",
+        "protocol": "ssh",
+        "algorithms": [
+          {
+            "name": "Ed25519",
+            "identifier": "ssh-ed25519",
+            "family": "EdDSA",
+            "primitive": "signature",
+            "operation": "sign",
+            "parameters": {
+              "curve": "Ed25519"
+            },
+            "condition": null
+          }
+        ],
+        "evidence": [
           {
             "id": "k6",
             "location": "https://api.github.com/users/example-member-b/ssh_signing_keys",
@@ -826,6 +1027,144 @@
           }
         ]
       }
+    }
+  ],
+  "pdfKeyInventories": [
+    {
+      "id": "example-user-ssh-keys",
+      "title": "SSH keys for GitHub user example-user",
+      "postQuantum": "No",
+      "migration": "No",
+      "algorithms": "GitHub SSH keys",
+      "target": "GitHub",
+      "locationLabel": "User",
+      "locations": [
+        "example-user"
+      ],
+      "description": "This GitHub account has one SSH authentication key and one commit signing key. If a key serves both roles, it appears in both tables. Red marks vulnerable keys with a suggested replacement. Yellow means no change is suggested and does not guarantee post-quantum security.",
+      "recommendation": "For rows that suggest `ecdsa-sha2-nistp521`, generate an interim classical key with `ssh-keygen -t ecdsa -b 521`. Choose an unused filename when prompted. This change does not provide post-quantum security. Register each replacement public key with GitHub for the indicated role. Before removing an old key, verify that every role it served works with its replacement.",
+      "tables": [
+        {
+          "title": "Authentication keys",
+          "columns": [
+            "Username",
+            "Currently used",
+            "Suggested replacement"
+          ],
+          "rows": [
+            [
+              "`example-user`",
+              {
+                "text": "`ssh-ed25519`",
+                "postQuantum": "No",
+                "action": "replace"
+              },
+              "`ecdsa-sha2-nistp521`"
+            ]
+          ]
+        },
+        {
+          "title": "Signing keys",
+          "columns": [
+            "Username",
+            "Currently used",
+            "Suggested replacement"
+          ],
+          "rows": [
+            [
+              "`example-user`",
+              {
+                "text": "`ecdsa-sha2-nistp256`",
+                "postQuantum": "No",
+                "action": "replace"
+              },
+              "`ecdsa-sha2-nistp521`"
+            ]
+          ]
+        }
+      ],
+      "useIds": [
+        "example-user-signing-1",
+        "example-user-auth-1"
+      ]
+    },
+    {
+      "id": "example-org-ssh-keys",
+      "title": "example-org SSH keys registered with GitHub",
+      "postQuantum": "No",
+      "migration": "No",
+      "algorithms": "GitHub SSH keys",
+      "target": "GitHub",
+      "locationLabel": "Organization",
+      "locations": [
+        "example-org"
+      ],
+      "description": "The tables list SSH keys registered for authentication or commit signing. A label such as (3 keys) means three keys share the displayed values. Where no post-quantum migration path is available, a suggested elliptic-curve key is an interim classical option. It does not provide post-quantum security.\n\nRed in the \"Currently used\" column marks a key that is not post-quantum secure and has a suggested replacement. That replacement may still be classical when no post-quantum option is available. Yellow in that column marks a key with no suggested replacement; it does not mean the key is post-quantum secure.",
+      "recommendation": "For keys marked for replacement, generate an interim classical key using `ssh-keygen -t ecdsa -b 521 -f ~/.ssh/github_p521`, then register the public key with GitHub for the corresponding role (authentication or commit signing). After confirming the replacement works for that role, remove the obsolete key registration from GitHub where appropriate.",
+      "tables": [
+        {
+          "title": "Authentication keys",
+          "columns": [
+            "Username",
+            "Currently used",
+            "Suggested replacement"
+          ],
+          "rows": [
+            [
+              "`example-member-a`",
+              {
+                "text": "`ssh-rsa` (4096 bits)",
+                "postQuantum": "No",
+                "action": "replace"
+              },
+              "`ecdsa-sha2-nistp521`"
+            ],
+            [
+              "`example-member-a`",
+              {
+                "text": "`ssh-ed25519`",
+                "postQuantum": "No",
+                "action": "replace"
+              },
+              "`ecdsa-sha2-nistp521`"
+            ],
+            [
+              "`example-member-b`",
+              {
+                "text": "`ecdsa-sha2-nistp384`",
+                "postQuantum": "No",
+                "action": "no-change"
+              },
+              "No change"
+            ]
+          ]
+        },
+        {
+          "title": "Signing keys",
+          "columns": [
+            "Username",
+            "Currently used",
+            "Suggested replacement"
+          ],
+          "rows": [
+            [
+              "`example-member-b`",
+              {
+                "text": "`ssh-ed25519`",
+                "postQuantum": "No",
+                "action": "replace"
+              },
+              "`ecdsa-sha2-nistp521`"
+            ]
+          ]
+        }
+      ],
+      "useIds": [
+        "org-example-member-a-auth-1",
+        "org-example-member-a-auth-2",
+        "org-example-member-b-auth-1",
+        "org-example-member-b-signing-1"
+      ]
     }
   ]
 }

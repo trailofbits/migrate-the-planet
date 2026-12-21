@@ -256,15 +256,28 @@ as `unknown`, feature names or vocabulary values.
 - Per-use **Target** row: repository name; `GitHub` or `GitLab` for account targets; the
   client or endpoint name otherwise. **Location** label: Path, User, Host or Endpoint.
 
-### Organizations, groups and projects
+### SSH keys for users, organizations, groups and projects
 
-A `github-organization`, `gitlab-group` or `gitlab-project` target becomes **one** use in the
-report, not one per member key:
+The collector records each key and role separately. The evaluator keeps each registration
+in `uses` with its original ID, individual judgment, migration path and source evidence.
+It writes one PDF finding in `pdfKeyInventories` for each nonempty GitHub user or
+organization, GitLab user, group or project, and cloud SSH inventory. Each finding lists
+its registrations in `useIds` and supplies the aggregate verdict, text and role tables.
+These assessments use templates without a model call. A target with no recorded keys
+appears only in Reviewed Targets and any applicable guide.
 
-- Title "`<org>` SSH keys registered with GitHub" (or GitLab); Algorithms row "GitHub SSH
-  keys"; Target "GitHub"; location label "Organization" with the organization name.
-- Post-quantum secure is No when any member key is not post-quantum secure; Migration path
-  available is the worst of the member keys' paths.
+- A user finding is titled "SSH keys for GitHub user `<username>`" (or GitLab). Its User
+  field gives the username. The description counts registrations by role, so a key
+  registered for both roles appears in both tables. When no change is suggested, the
+  description distinguishes post-quantum keys from stronger classical keys.
+  An unclassified user key gets "Review manually" with the `no-change` action, even when
+  the service offers a post-quantum alternative. A vulnerable key with no established
+  strength gets the same treatment if no post-quantum replacement is available.
+- Organization, group and project findings use the title "`<org>` SSH keys registered with
+  GitHub" (or GitLab) and the Organization field gives the organization name.
+- The Target field names the service and the Algorithms field lists "GitHub SSH keys" or
+  "GitLab SSH keys". Post-quantum secure is No when any key is vulnerable. Migration path
+  available is the worst of the keys' paths.
 - Tables "Authentication keys" and "Signing keys" (omitted when empty) with columns
   Username, Currently used, Suggested replacement. Usernames and identifiers are code spans;
   "No change" is plain. The evaluator groups rows with the same username, key type, verdict
@@ -277,20 +290,19 @@ report, not one per member key:
   selected post-quantum identifier when a path exists; otherwise it is
   `reference.classicalFallback.ssh.identifier` (`ecdsa-sha2-nistp521`) when
   the key has at most `maxBits` (128) of classical security, or "No change" when it has more.
-- The description explains the count, the colors, and the classical fallback in
-  separate paragraphs. When any key uses the classical fallback, the recommendation
+- When any key uses the classical fallback, the recommendation
   gives the `ssh-keygen` command, the relevant registration role, and removal of obsolete
   registrations after the replacement works where appropriate. If the tables suggest
   `ssh-mldsa44-ed25519`, include its OpenSSH version and generation command, preserve any
-  strength warnings, and scope each command to the matching rows. The use's `cbom` and `basis`
-  retain the member keys individually.
+  strength warnings, and scope each command to the matching rows.
 
 `basis` records each alternative's primitive, reference pointer and strength, and one entry
 per path: every constraining system with its source (`systems/<i>`, `answers/<i>`,
 `observed`, `generic/<primitive>`), the common options, the selected option and any upgrade.
 
-Uses are ordered by target, in Reviewed Targets order (group order, then input order), then
-by what the reader can act on: post-quantum
+Uses follow Reviewed Targets order (group order, then input order). SSH registrations
+retain collector order. Other uses within a target sort by what the reader can act on:
+post-quantum
 No with migration Yes, No, Unknown; then post-quantum Unknown; then Yes. Ties sort by protocol,
 then title.
 
@@ -301,8 +313,10 @@ whose saved verdict concerns public-key encryption, signatures, key agreement, o
 encapsulation. It omits standalone hashes, symmetric cryptography, and unknown uses without a
 public-key path. A mixed use remains when a public-key alternative supports the use's saved
 verdict; its description and recommendation remain as saved. The PDF executive summary counts
-only the printed findings, using their saved verdicts. The fixed layout contains the cover,
-Executive Summary, Cryptographic Use table, one page per visible use, Reviewed Targets, and
+only the printed findings, using their saved verdicts. Each saved SSH inventory appears
+at its first registration. Every registration in that inventory links to the same finding
+from the appendix. The fixed layout contains the cover, Executive Summary, Cryptographic
+Use table, one page per visible finding, Reviewed Targets, and
 Appendix A CBOM. The template supplies fixed headings, field labels, section intros, and the
 executive summary's appendix link. A use's recommendation and `tables` follow its description.
 Table titles and column headers appear only where each table starts, even when its rows continue
@@ -318,4 +332,7 @@ without a PDF finding. Distinct parameter sets remain separate rows.
 Backtick spans in descriptions, recommendations and summary text are printed in the report's
 monospace font without the backticks, and Markdown links in recommendations and summary text
 are printed as links; everything else is printed as given. The CBOM takes
-each algorithm's primitive and operation from its own row.
+each algorithm's primitive and operation from its own row. CycloneDX reads `uses` directly.
+For each SSH registration, only its own algorithm and protocol receive its evidence. Each
+occurrence has a `bom-ref` derived from the use ID, evidence index and component reference.
+This preserves both roles when a single public key and URL serve authentication and signing.

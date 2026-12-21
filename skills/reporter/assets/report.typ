@@ -245,9 +245,11 @@
 
 #v(28pt)
 #section-intro("Cryptographic Use",
-  [This report lists the public-key cryptography identified across all reviewed targets. Each
-   finding describes a distinct cryptographic use. The same key or algorithm may occur multiple
-   times if it is used in different contexts.])
+  [This report lists the public-key cryptography identified across all reviewed targets.
+   #if report.pdfKeyInventories.len() > 0 [
+     Each SSH key inventory appears as one finding with a separate table for each role.
+   ]
+   The same key or algorithm may occur multiple times if it is used in different contexts.])
 #if report.uses.len() > 0 { v(15.35pt); summary(report.uses) }
 #for (index, u) in report.uses.enumerate() {
   pagebreak(); v(3.5pt)

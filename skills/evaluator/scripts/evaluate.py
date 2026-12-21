@@ -5,6 +5,7 @@ import datetime
 import json
 import re
 import sys
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -51,8 +52,6 @@ ACCOUNTS = {
     "azure-ssh-inventory": "azure-ssh",
     "digitalocean-ssh-inventory": "do-ssh",
 }
-# Report order within a target: what the reader can act on first.
-# Each SSH inventory becomes one use listing its keys in tables.
 CLOUD_INVENTORIES = {
     "aws-ssh-inventory",
     "azure-ssh-inventory",
@@ -60,11 +59,7 @@ CLOUD_INVENTORIES = {
     "gcp-os-login-profile",
     "gcp-ssh-directory",
 }
-KEY_INVENTORIES = CLOUD_INVENTORIES | {
-    "github-organization",
-    "gitlab-group",
-    "gitlab-project",
-}
+USER_INVENTORIES = {"github-user", "gitlab-user"}
 KEY_TABLES = {"ssh-authentication": "authentication", "git-commit-signing": "signing"}
 
 # Report order: actionable first. An Unknown use may have a migration verdict from the
@@ -143,6 +138,12 @@ class Judgment:
 
     def weak(self) -> list[dict]:
         return [a for a in self.alternatives if a["postQuantum"] == "no"]
+
+    def needs_key_review(self) -> bool:
+        """For a user, only suggest an interim key when classical strength is established."""
+        if self.post_quantum == "Unknown":
+            return True
+        return self.migration != "Yes" and any(a["strengthBits"] is None for a in self.weak())
 
     def undetermined(self) -> list[str]:
         return [a["name"] for a in self.alternatives if a["postQuantum"] == "unknown"]
@@ -735,7 +736,11 @@ class Assessor:
             "locationLabel": self.text[f"location-{use['location']['kind']}"],
             "locations": use["location"]["values"],
             "description": self.describe(use, judgment, sentence),
-            "recommendation": self.recommendation(use, judgment),
+            "recommendation": (
+                self.inspect(use, judgment.undetermined())
+                if target["kind"] in USER_INVENTORIES and judgment.needs_key_review()
+                else self.recommendation(use, judgment)
+            ),
             "tables": [],
             "basis": {
                 "alternatives": judgment.alternatives,
@@ -766,10 +771,11 @@ class Assessor:
         return " ".join(dict.fromkeys(line for line in lines if line)) or None
 
     def key_inventory(self, target: dict, uses: list[dict], judged: dict) -> dict | None:
-        """One use listing the SSH keys for a collection target."""
+        """One PDF finding covering every registration on this target."""
         if not uses:
             return None
-        service = self.text[f"target-{ACCOUNTS[target['kind']]}"]
+        kind = target["kind"]
+        service = self.target(target)
         judgments = [judged[u["id"]] for u in uses]
         verdicts = {j.post_quantum for j in judgments}
         verdict = next(v for v in ("No", "Unknown", "Yes") if v in verdicts)
@@ -779,68 +785,119 @@ class Assessor:
             if verdict == "Yes"
             else next(m for m in ("No", "Unknown", "Yes") if m in migrations)
         )
-        cloud = target["kind"] in CLOUD_INVENTORIES
-        profile = target["kind"] == "gcp-os-login-profile"
-        tables = self.key_tables(uses, judged, kind=target["kind"])
-        intro = self.text[f"cloud-ssh-intro-{target['kind']}"] if cloud else self.text["org-intro"]
+        profile = kind == "gcp-os-login-profile"
+        user = kind in USER_INVENTORIES
+        tables = self.key_tables(uses, judged, kind=kind)
+        recommendation = self.key_instructions(kind, service, tables, judgments)
+        if user:
+            title = self.say("user-title", user=target["name"], service=service)
+            review = any(j.needs_key_review() for j in judgments)
+            description = self.user_description(service, uses, tables, verdict, review=review)
+            if review:
+                recommendation = " ".join(filter(None, [self.text["user-review"], recommendation]))
+        else:
+            cloud = kind in CLOUD_INVENTORIES
+            title = self.say(
+                "cloud-ssh-title" if cloud else "org-title", org=target["name"], service=service
+            )
+            intro = self.text[f"cloud-ssh-intro-{kind}"] if cloud else self.text["org-intro"]
+            description = intro + "\n\n" + self.text["org-colors"]
         return {
             "id": f"{target['id']}-ssh-keys",
-            "title": self.say(
-                "cloud-ssh-title" if cloud else "org-title", org=target["name"], service=service
-            ),
+            "title": title,
             "postQuantum": verdict,
             "migration": migration,
             "algorithms": self.say("org-algorithms", service=service),
-            "target": self.target(target),
-            "locationLabel": self.text["location-user" if profile else "location-organization"],
+            "target": service,
+            "locationLabel": self.text[
+                "location-user" if profile or user else "location-organization"
+            ],
             "locations": uses[0]["location"]["values"] if profile else [target["name"]],
-            "description": intro + "\n\n" + self.text["org-colors"],
-            "recommendation": (
-                None if cloud else self.key_instructions(service, tables, judgments)
-            ),
+            "description": description,
+            "recommendation": recommendation,
             "tables": tables,
-            "basis": {
-                "alternatives": [a for j in judgments for a in j.alternatives],
-                "paths": [p.basis() for j in judgments for p in j.paths],
-            },
-            "cbom": self.cbom_all(uses, target),
+            "useIds": [use["id"] for use in uses],
         }
 
+    @staticmethod
+    def key_role(use: dict) -> str | None:
+        return next(
+            (KEY_TABLES[s["feature"]] for s in use["systems"] if s["feature"] in KEY_TABLES),
+            None,
+        )
+
+    def user_description(
+        self, service: str, uses: list[dict], tables: list[dict], verdict: str, *, review: bool
+    ) -> str:
+        """Count registrations before grouping identical rows within each role."""
+        counts = Counter(self.key_role(use) for use in uses)
+        keys = [
+            self.counted(f"user-{role}", counts[role])
+            for role in KEY_TABLES.values()
+            if counts[role]
+        ]
+        lines = [self.say("user-intro", service=service, keys=self.join(keys))]
+        if len(tables) > 1:
+            lines.append(self.text["user-dual-role"])
+        rows = [row for table in tables for row in table["rows"]]
+        if len(rows) < len(uses):
+            lines.append(self.text["user-grouped"])
+        if any(row[1]["action"] == "replace" for row in rows):
+            lines.append(self.text["user-colors"])
+        elif review:
+            lines.append(self.text["user-review-intro"])
+        elif verdict == "Yes":
+            lines.append(self.text["user-secure"])
+        elif verdict == "No":
+            bits = self.ref["classicalFallback"]["ssh"]["maxBits"]
+            template = "user-vulnerable-one" if len(uses) == 1 else "user-vulnerable-many"
+            lines.append(self.say(template, bits=bits))
+        return " ".join(lines)
+
     def key_instructions(
-        self, service: str, tables: list[dict], judgments: list[Judgment]
+        self, kind: str, service: str, tables: list[dict], judgments: list[Judgment]
     ) -> str | None:
         """Scope key generation instructions to the replacements in the account tables."""
+        if kind in CLOUD_INVENTORIES:
+            return None
+        user = kind in USER_INVENTORIES
+        replacements = {
+            row[2] for table in tables for row in table["rows"] if row[1]["action"] == "replace"
+        }
+        if not replacements:
+            return None
         fallback = code(self.ref["classicalFallback"]["ssh"]["identifier"])
-        needs_fallback = any(row[-1] == fallback for t in tables for row in t["rows"])
-        composites = [
+        paths = [
             path
             for judgment in judgments
+            if not user or not judgment.needs_key_review()
             for path in judgment.paths
-            if path.migration == "Yes" and SSH_COMPOSITE in (path.selected, path.identifier)
+            if path.migration == "Yes"
         ]
-        if not composites:
-            if needs_fallback:
+        composites = [p for p in paths if SSH_COMPOSITE in (p.selected, p.identifier)]
+        if not user and not composites:
+            if fallback in replacements:
                 return self.say("org-recommendation", service=service, file=service.lower())
             return None
 
-        labels = dict.fromkeys(code(path.identifier or SSH_COMPOSITE) for path in composites)
-        instructions = [self.say("org-composite", keys=self.join(list(labels)))]
-        for path in composites:
-            if path.shortfall:
-                instructions.append(self.shortfall(path))
-        if needs_fallback:
-            instructions.append(self.say("org-fallback", file=service.lower()))
-        instructions.append(self.say("org-register", service=service))
+        instructions = []
+        if composites:
+            labels = dict.fromkeys(code(path.identifier or SSH_COMPOSITE) for path in composites)
+            instructions.append(self.say("org-composite", keys=self.join(list(labels))))
+        warnings = paths if user else composites
+        instructions.extend(self.shortfall(path) for path in warnings if path.shortfall)
+        if fallback in replacements:
+            instructions.append(
+                self.say("user-fallback" if user else "org-fallback", file=service.lower())
+            )
+        instructions.append(self.say("user-register" if user else "org-register", service=service))
         return " ".join(dict.fromkeys(instructions))
 
     def key_tables(self, uses: list[dict], judged: dict, *, kind: str | None = None) -> list[dict]:
         cloud = kind in CLOUD_INVENTORIES
         rows = {name: [] for name in KEY_TABLES.values()}
         for use in uses:
-            table = next(
-                (KEY_TABLES[s["feature"]] for s in use["systems"] if s["feature"] in KEY_TABLES),
-                None,
-            )
+            table = self.key_role(use)
             if table is None:
                 continue
             subject = use["location"]["values"][0]
@@ -848,7 +905,7 @@ class Assessor:
                 subject = use["keyRegistration"]["resourceId"]
             judgment = judged[use["id"]]
             for algorithm in use["algorithms"]:
-                target, action = self.migrate_to(algorithm, judgment, classical_fallback=not cloud)
+                target, action = self.migrate_to(algorithm, judgment, kind=kind)
                 current = {
                     "text": self.key_type(algorithm),
                     "postQuantum": judgment.post_quantum,
@@ -896,34 +953,23 @@ class Assessor:
         return text
 
     def migrate_to(
-        self, algorithm: dict, judgment: Judgment, *, classical_fallback: bool = True
+        self, algorithm: dict, judgment: Judgment, *, kind: str | None
     ) -> tuple[str, str]:
         """Return the suggested replacement and the action saved for the reporter."""
         if judgment.post_quantum == "Yes":
             return self.text["no-change"], "no-change"
+        if kind in USER_INVENTORIES and judgment.needs_key_review():
+            return self.text["review-manually"], "no-change"
         for path in judgment.paths:
             if path.migration == "Yes" and path.selected:
                 return code(path.identifier or path.selected), "replace"
-        if not classical_fallback:
+        if kind in CLOUD_INVENTORIES:
             return self.text["unknown-key-replacement"], "no-change"
         fallback = self.ref["classicalFallback"]["ssh"]
         bits = self.strength(algorithm)
         if bits is not None and bits > fallback["maxBits"]:
             return self.text["no-change"], "no-change"
         return code(fallback["identifier"]), "replace"
-
-    @staticmethod
-    def cbom_all(uses: list[dict], target: dict) -> dict:
-        algorithms = list(
-            {json.dumps(a, sort_keys=True): a for u in uses for a in u["algorithms"]}.values()
-        )
-        return {
-            "target": {k: target[k] for k in ("id", "kind", "name")},
-            "assetType": uses[0]["assetType"],
-            "protocol": uses[0]["protocol"],
-            "algorithms": algorithms,
-            "evidence": [e for u in uses for e in u["evidence"]],
-        }
 
     def target(self, target: dict) -> str:
         account = ACCOUNTS.get(target["kind"])
@@ -1004,17 +1050,22 @@ def assess(documents: list[dict], research_path: Path, date: datetime.date) -> d
     for document in documents:
         assessor.adopted = assessor.post_quantum_rows(document["uses"])
         judged |= {u["id"]: assessor.judge(u) for u in document["uses"]}
-    individual = [d for d in documents if d["target"]["kind"] not in KEY_INVENTORIES]
+    individual = [d for d in documents if d["target"]["kind"] not in ACCOUNTS]
     sentences = writer.write(
         [assessor.brief(u, judged[u["id"]]) for d in individual for u in d["uses"]]
     )
     uses = []
+    inventories = []
     for document in sorted(documents, key=lambda d: GROUP_ORDER.index(GROUPS[d["target"]["kind"]])):
         target = document["target"]
-        if target["kind"] in KEY_INVENTORIES:
+        if target["kind"] in ACCOUNTS:
             inventory = assessor.key_inventory(target, document["uses"], judged)
             if inventory:
-                uses.append(inventory)
+                inventories.append(inventory)
+            for use in document["uses"]:
+                judgment = judged[use["id"]]
+                sentence = assessor.fallback(use, judgment)
+                uses.append(assessor.assess(use, target, judgment, sentence))
             continue
         assessed = [
             (u, assessor.assess(u, target, judged[u["id"]], sentences[u["id"]]))
@@ -1035,6 +1086,7 @@ def assess(documents: list[dict], research_path: Path, date: datetime.date) -> d
         "githubSshKeyExchange": github_ssh_key_exchange_guide(documents),
         "targets": assessor.targets(documents),
         "summary": assessor.summary(uses),
+        "pdfKeyInventories": inventories,
         "uses": uses,
     }
     validate(assessment, SCHEMAS / "assessment.schema.json", "assessment")

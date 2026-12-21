@@ -4,11 +4,12 @@ from copy import deepcopy
 from io import BytesIO
 from pathlib import Path
 
+import pytest
 from cbom import SCHEMAS, bom_validator, load, project
 from human_cbom import rows as human_cbom_rows
 from jsonschema import Draft202012Validator
 from pypdf import PdfReader
-from report import main, render_pdf, report_view
+from report import ReportError, main, render_pdf, report_view
 
 DATA = Path(__file__).parent / "data/assessment.json"
 SPAN = re.compile(r"`([^`]+)`")
@@ -18,7 +19,8 @@ LABELS = (
     "Reviewed Targets The assessment consisted of an automated review of the following targets. "
     "Executive Summary A cryptographic bill of materials is provided in Appendix A. "
     "Cryptographic Use This report lists the public-key cryptography identified "
-    "across all reviewed targets. Each finding describes a distinct cryptographic use. The same "
+    "across all reviewed targets. Each SSH key inventory appears as one finding with a separate "
+    "table for each role. The same "
     "key or algorithm may occur multiple times if it is used in different contexts. ID Title "
     "Post-quantum Migration possible Not Applicable Post-quantum secure: Migration path "
     "available: Appendix A: Cryptographic Bill of Materials Each algorithm and named protocol "
@@ -27,9 +29,8 @@ LABELS = (
     "Component Role Findings Algorithm Protocol Curve: Hash: Key bits: "
     "Parameter set: No named cryptographic components were recorded. · IKE IPsec OpenPGP — "
     "SSH WireGuard X.509 Algorithms: Target: "
-    "Description Recommendation This assessment identified no one public-key uses that require "
-    "requires requiring post-quantum migration. Additionally, have has an undetermined algorithm "
-    "algorithms. Appendix B:"
+    "Description Recommendation No One public-key finding findings call calls for post-quantum "
+    "migration. involve involves an undetermined algorithm. algorithms. Appendix B:"
 )
 
 
@@ -105,12 +106,12 @@ def test_report_view_keeps_public_key_findings_and_ignores_symmetric_verdicts():
         "algo-ca-key",
         "algo-ike-group",
         "algo-esp",
-        "example-user-signing-1",
+        "example-user-ssh-keys",
         "client-kex",
         "example-org-ssh-keys",
     ]
     assert view["summary"][0][0]["text"] == (
-        "This assessment identified 6 public-key uses requiring post-quantum migration."
+        "6 public-key findings call for post-quantum migration."
     )
     assert next(row for row in view["humanCbom"] if row["name"] == "AES-256-GCM")["findings"] == [3]
 
@@ -126,9 +127,10 @@ def test_mixed_finding_stays_when_its_public_key_algorithm_is_vulnerable():
 def test_empty_public_key_report_keeps_full_appendix():
     data = assessment()
     data["uses"] = [next(use for use in data["uses"] if use["id"] == "algo-ike-aead")]
+    data["pdfKeyInventories"] = []
     view = report_view(data)
     assert view["uses"] == []
-    assert "no public-key uses" in view["summary"][0][0]["text"]
+    assert "No public-key findings" in view["summary"][0][0]["text"]
     assert next(row for row in view["humanCbom"] if row["name"] == "AES-256-GCM")["findings"] == []
     _, text = pdf_text(data)
     assert "AES-256-GCM" in text.split("Appendix A: Cryptographic Bill of Materials", 1)[1]
@@ -163,7 +165,7 @@ def test_pdf_text_comes_from_assessment_or_fixed_report_copy():
     data = assessment()
     _, text = pdf_text(data)
     allowed = set(" ".join([LABELS, *map(plain, strings(data))]).split())
-    allowed |= {u["locationLabel"] + ":" for u in data["uses"]}
+    allowed |= {u["locationLabel"] + ":" for u in report_view(data)["uses"]}
     words = text.split()
     i = 0
     while i < len(words):
@@ -215,6 +217,51 @@ def test_cbom_projects_input_deterministically():
     }
 
 
+def test_single_account_counts_as_one_pdf_finding():
+    data = assessment()
+    data["uses"] = [u for u in data["uses"] if u["cbom"]["target"]["kind"] == "github-user"]
+    data["pdfKeyInventories"] = data["pdfKeyInventories"][:1]
+    assert len(data["uses"]) == 2
+    reader, text = pdf_text(data)
+    assert "One public-key finding calls for post-quantum migration." in " ".join(text.split())
+    assert "Each SSH key inventory appears as one finding" in " ".join(text.split())
+    assert "finding-1" in reader.named_destinations
+    assert "finding-2" not in reader.named_destinations
+
+
+def test_cyclonedx_uses_registration_evidence_independently_of_pdf_grouping():
+    data = assessment()
+    data["uses"] = [u for u in data["uses"] if u["cbom"]["target"]["kind"] != "github-organization"]
+    data["pdfKeyInventories"] = data["pdfKeyInventories"][:1]
+    bom = json.loads(project(data))
+    data["pdfKeyInventories"] = []
+    assert json.loads(project(data)) == bom
+    components = {component["name"]: component for component in bom["components"]}
+    user = "https://api.github.com/users/example-user"
+    for name, endpoint in (("Ed25519", "keys"), ("ECDSA secp256r1", "ssh_signing_keys")):
+        (site,) = components[name]["evidence"]["occurrences"]
+        assert site["location"] == f"{user}/{endpoint}"
+        assert site["additionalContext"].startswith(
+            "ssh-ed25519" if name == "Ed25519" else "ecdsa-"
+        )
+    assert all("bom-ref" not in o for o in components["AES-256-GCM"]["evidence"]["occurrences"])
+
+
+@pytest.mark.parametrize(
+    ("members", "message"),
+    [
+        (["missing"], "Unknown or repeated"),
+        (["example-user-signing-1"], "Missing PDF inventory"),
+        (["example-user-auth-1", "org-example-member-a-auth-1"], "mixes SSH targets"),
+    ],
+)
+def test_pdf_rejects_bad_registration_references(members, message):
+    data = assessment()
+    data["pdfKeyInventories"][0]["useIds"] = members
+    with pytest.raises(ReportError, match=message):
+        report_view(data)
+
+
 def test_cryptographic_use_table_links_to_finding_pages():
     data = assessment()
     uses = report_view(data)["uses"]
@@ -235,6 +282,9 @@ def test_pdf_cbom_rows_link_to_visible_findings():
     assert {row["ref"] for row in rows} == {c["bom-ref"] for c in components}
     assert next(row for row in rows if row["name"] == "AES-256-GCM")["findings"] == [3]
     assert next(row for row in rows if row["name"] == "ECP384")["findings"] == [2, 3]
+    assert next(row for row in rows if row["name"] == "Ed25519")["findings"] == [4, 6]
+    assert next(row for row in rows if row["name"] == "ECDSA secp256r1")["findings"] == [4]
+    assert next(row for row in rows if row["name"] == "SSH")["findings"] == [4, 5, 6]
 
     reader, text = pdf_text(data)
     table = text.split("Appendix A: Cryptographic Bill of Materials", 1)[1]
@@ -356,7 +406,7 @@ def test_hash_weakness_is_cbom_only_even_when_use_also_contains_a_kem():
 
     view = report_view(data)
     assert use not in view["uses"]
-    assert view["summary"][0][0]["text"].startswith("This assessment identified 6 public-key uses")
+    assert view["summary"][0][0]["text"].startswith("6 public-key findings")
     rows = human_cbom_rows(data)
     assert {row["name"] for row in rows} >= {"MD5", "SHA-1", "SHA-256", "OpenPGP", "X.509"}
     assert len([row for row in rows if row["name"] == "ML-KEM"]) == 2
@@ -393,7 +443,13 @@ def test_code_spans_print_in_roboto_mono_without_backticks():
         u["recommendation"] or "" for u in view["uses"]
     ]
     texts += [r["text"] for runs in view["summary"] for r in runs]
-    cells = [cell for u in view["uses"] for t in u["tables"] for row in t["rows"] for cell in row]
+    cells = [
+        cell["text"] if isinstance(cell, dict) else cell
+        for u in view["uses"]
+        for t in u["tables"]
+        for row in t["rows"]
+        for cell in row
+    ]
     texts += cells
     spans = [span for value in texts for span in SPAN.findall(value)]
     assert spans
@@ -406,7 +462,7 @@ def test_code_spans_print_in_roboto_mono_without_backticks():
 
 def test_key_count_prints_in_open_sans():
     data = assessment()
-    table = next(u for u in data["uses"] if u["tables"])["tables"][0]
+    table = data["pdfKeyInventories"][0]["tables"][0]
     table["rows"][0][0] = "`fontcheck` (2 keys)"
     reader, _ = pdf_text(data)
     by_font = {"OpenSans": [], "RobotoMono": []}
@@ -504,10 +560,11 @@ def in_order(text, values):
         cursor = text.index(value, cursor) + len(value)
 
 
-def test_tables_follow_the_description_in_order():
+@pytest.mark.parametrize("index", [0, 1])
+def test_tables_follow_the_description_in_order(index):
     data = assessment()
     reader, _ = pdf_text(data)
-    use = next(u for u in data["uses"] if u["tables"])
+    use = data["pdfKeyInventories"][index]
     description = squeeze(plain(use["description"]))
     pages = [squeeze(p.extract_text()) for p in reader.pages]
     [page] = [page for page in pages if description in page]
@@ -526,20 +583,20 @@ def test_tables_follow_the_description_in_order():
 
 def test_long_table_shows_title_and_column_names_once():
     data = assessment()
-    tables = next(u for u in data["uses"] if u["tables"])["tables"]
+    tables = data["pdfKeyInventories"][0]["tables"]
     table = tables[0]
-    table["rows"] = [[f"`member{i}`", "`ssh-rsa`", "`ecdsa-sha2-nistp521`"] for i in range(80)]
+    table["rows"] = [[f"`testlogin{i}`", "`ssh-rsa`", "`ecdsa-sha2-nistp521`"] for i in range(80)]
     reader, _ = pdf_text(data)
     pages = [squeeze(p.extract_text()) for p in reader.pages]
-    spanned = [page for page in pages if "member" in page]
+    spanned = [page for page in pages if "testlogin" in page]
     assert len(spanned) > 1
-    in_order(spanned[0], [table["title"], *table["columns"], "member0"])
+    in_order(spanned[0], [table["title"], *table["columns"], "testlogin0"])
     for page in spanned[1:]:
         # The next key table can start on the same page as the final rows.
         continuation = page.partition(squeeze(tables[1]["title"]))[0]
         assert squeeze(table["title"]) not in continuation
         assert squeeze("".join(table["columns"])) not in continuation
-    in_order("".join(spanned), [f"member{i}" for i in range(80)])
+    in_order("".join(spanned), [f"testlogin{i}" for i in range(80)])
 
 
 def test_summary_precedes_inventory_and_full_target_list():

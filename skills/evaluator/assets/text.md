@@ -309,6 +309,83 @@ Endpoint
 
 Organization
 
+## user-title
+
+SSH keys for {service} user {user}
+
+## user-intro
+
+This {service} account has {keys}.
+
+## user-authentication-one
+
+one SSH authentication key
+
+## user-authentication-many
+
+{count} SSH authentication keys
+
+## user-signing-one
+
+one commit signing key
+
+## user-signing-many
+
+{count} commit signing keys
+
+## user-dual-role
+
+If a key serves both roles, it appears in both tables.
+
+## user-grouped
+
+A count beside the username shows how many keys share the same type and recommendation.
+
+## user-colors
+
+Red marks vulnerable keys with a suggested replacement. Yellow means no change is suggested
+and does not guarantee post-quantum security.
+
+## review-manually
+
+Review manually
+
+## user-review-intro
+
+Yellow means no replacement is suggested. The evidence does not establish the post-quantum
+status or classical strength of every key.
+
+## user-review
+
+For keys marked “Review manually”, verify the algorithm, its post-quantum status and its
+classical strength before deciding whether to replace the key.
+
+## user-secure
+
+All listed keys are post-quantum secure. No changes are needed.
+
+## user-vulnerable-one
+
+This key remains vulnerable to quantum attacks. No post-quantum replacement was identified,
+and the key exceeds the {bits}-bit classical security threshold for an interim replacement.
+
+## user-vulnerable-many
+
+The classical key types listed here remain vulnerable to quantum attacks. No post-quantum
+replacement was identified for them, and they exceed the {bits}-bit classical security
+threshold for an interim replacement.
+
+## user-fallback
+
+For rows that suggest `ecdsa-sha2-nistp521`, generate an interim classical key with
+`ssh-keygen -t ecdsa -b 521`. Choose an unused filename when prompted.
+This change does not provide post-quantum security.
+
+## user-register
+
+Register each replacement public key with {service} for the indicated role.
+Before removing an old key, verify that every role it served works with its replacement.
+
 ## org-title
 
 {org} SSH keys registered with {service}

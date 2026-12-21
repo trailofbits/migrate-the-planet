@@ -1,4 +1,4 @@
-"""Replay a mixed GitLab group through the collector, evaluator and reporter."""
+"""Replay mixed GitLab inventories through the collector, evaluator and reporter."""
 
 import json
 import subprocess
@@ -6,6 +6,7 @@ from pathlib import Path
 
 import collect
 import conftest
+import pytest
 from conftest import ed25519, key_line, ssh_string
 
 SKILLS = Path(__file__).resolve().parents[2]
@@ -36,17 +37,27 @@ def gitlab_support(feature: str) -> dict:
     }
 
 
-def test_gitlab_group_report(tmp_path: Path, http, ssh, monkeypatch) -> None:
+@pytest.mark.parametrize(
+    "target",
+    [
+        {"id": "gl", "kind": "gitlab-group", "group": "example"},
+        {"id": "gl", "kind": "gitlab-user", "username": "alice"},
+    ],
+)
+def test_gitlab_report(tmp_path: Path, http, ssh, monkeypatch, target) -> None:
     monkeypatch.delenv("VIRTUAL_ENV", raising=False)
     monkeypatch.setenv("GITLAB_TOKEN", "fixture")
     monkeypatch.setattr(conftest, "SERVER_SIGS", ["ssh-ed25519", HYBRID])
     api = "https://gitlab.com/api/v4"
     http[f"{api}/groups/example/members"] = [[{"username": "alice"}]]
     hybrid = key_line(HYBRID, ssh_string(bytes(1344)))
-    http[f"{api}/users/alice/keys"] = [
-        [{"key": key, "usage_type": "auth_and_signing"} for key in (ed25519(), hybrid)]
+    second = key_line("ssh-ed25519", ssh_string(bytes(reversed(range(32)))))
+    url = f"{api}/users/alice/keys"
+    http[url] = [
+        [{"key": key, "usage_type": "auth_and_signing"} for key in (ed25519(), second, hybrid)]
     ]
-    findings = collect.collect({"id": "gl", "kind": "gitlab-group", "group": "example"})
+    findings = collect.collect(target)
+    assert len(findings["uses"]) == 6
     assert findings["gaps"] == []
     (tmp_path / "findings.json").write_text(json.dumps(findings))
     answers = [gitlab_support("ssh-authentication"), gitlab_support("git-commit-signing")]
@@ -73,16 +84,27 @@ def test_gitlab_group_report(tmp_path: Path, http, ssh, monkeypatch) -> None:
         check=True,
     )
     assessment = json.loads((tmp_path / "assessment.json").read_text())
-    (inventory,) = assessment["uses"]
+    (inventory,) = assessment["pdfKeyInventories"]
+    assert inventory["useIds"] == [u["id"] for u in findings["uses"]]
+    for use, source in zip(assessment["uses"], findings["uses"], strict=True):
+        assert use["id"] == source["id"]
+        assert use["cbom"]["evidence"] == source["evidence"]
+        assert use["cbom"]["algorithms"] == source["algorithms"]
     assert (inventory["postQuantum"], inventory["migration"]) == ("No", "Yes")
     assert {t["title"] for t in inventory["tables"]} == {"Authentication keys", "Signing keys"}
+    if target["kind"] == "gitlab-user":
+        assert inventory["title"] == "SSH keys for GitLab user alice"
+        assert inventory["locationLabel"] == "User"
+        assert inventory["locations"] == ["alice"]
+        assert "3 SSH authentication keys and 3 commit signing keys" in inventory["description"]
+        assert "every role" in inventory["recommendation"]
     assert HYBRID in inventory["recommendation"]
     assert "ecdsa-sha2-nistp521" not in inventory["recommendation"]
     classical = {"text": "`ssh-ed25519`", "postQuantum": "No", "action": "replace"}
     composite = {"text": f"`{HYBRID}`", "postQuantum": "Yes", "action": "no-change"}
     for table in inventory["tables"]:
         assert table["rows"] == [
-            ["`alice`", classical, f"`{HYBRID}`"],
+            ["`alice` (2 keys)", classical, f"`{HYBRID}`"],
             ["`alice`", composite, "No change"],
         ]
     subprocess.run(
@@ -96,3 +118,19 @@ def test_gitlab_group_report(tmp_path: Path, http, ssh, monkeypatch) -> None:
     properties = component["cryptoProperties"]["algorithmProperties"]
     assert properties["parameterSetIdentifier"] == "ML-DSA-44"
     assert properties["ellipticCurve"] == "other/Ed25519"
+    assert_occurrences(bom, findings["uses"], url)
+
+
+def assert_occurrences(bom: dict, uses: list[dict], url: str) -> None:
+    refs = {item["bom-ref"] for item in bom["components"]}
+    for item in bom["components"]:
+        occurrences = item["evidence"]["occurrences"]
+        keys = [o for o in occurrences if o["location"] == url]
+        expected = [use for use in uses if item["name"] in ("ssh", use["algorithms"][0]["name"])]
+        assert len(keys) == len(expected)
+        for use in expected:
+            (key,) = [o for o in keys if f"/{use['id']}/" in o["bom-ref"]]
+            assert key["additionalContext"] == use["evidence"][0]["excerpt"]
+        for occurrence in occurrences:
+            assert occurrence["bom-ref"] not in refs
+            refs.add(occurrence["bom-ref"])
