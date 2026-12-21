@@ -525,10 +525,9 @@ def test_hash_weakness_is_cbom_only_even_when_use_also_contains_a_kem():
     }
     assert next(row for row in view["humanCbom"] if row["name"] == "MD5")["findings"] == []
     _, text = pdf_text(data)
-    findings = text.split("Reviewed Targets", 1)[0]
+    findings, table = text.split("Appendix A: Cryptographic Bill of Materials", 1)
     assert use["title"] not in findings
     assert "MD5" not in findings and "SHA-1" not in findings
-    table = text.split("Appendix A: Cryptographic Bill of Materials", 1)[1]
     assert all(
         squeeze(name) in squeeze(table) for name in ("MD5", "SHA-1", "SHA-256", "OpenPGP", "X.509")
     )
@@ -709,10 +708,10 @@ def test_long_table_shows_title_and_column_names_once():
     in_order("".join(spanned), [f"testlogin{i}" for i in range(80)])
 
 
-def test_summary_precedes_inventory_and_full_target_list():
-    reader, _ = pdf_text(assessment())
-    text = squeeze("".join(page.extract_text() for page in reader.pages))
-    in_order(text, ["Executive Summary", "Cryptographic Use", "Reviewed Targets"])
+def test_reviewed_targets_follow_cover_and_precede_executive_summary():
+    reader, text = pdf_text(assessment())
+    assert reader.pages[1].extract_text().startswith("Reviewed Targets")
+    in_order(squeeze(text), ["Reviewed Targets", "Executive Summary", "Cryptographic Use"])
 
 
 def test_current_key_colors_follow_saved_verdict_and_action():

@@ -335,9 +335,9 @@ public-key path. A mixed use remains when a public-key alternative supports the 
 verdict; its description and recommendation remain as saved. The PDF executive summary counts
 only the printed findings, using their saved verdicts. Each saved SSH inventory appears
 at its first registration. Every registration in that inventory links to the same finding
-from the appendix. The fixed layout contains the cover, Executive Summary, Cryptographic
-Use table, one page per visible finding, Reviewed Targets, and
-Appendix A CBOM. The template supplies fixed headings, field labels, section intros, and the
+from the appendix. The fixed layout contains the cover, Reviewed Targets, Executive Summary,
+Cryptographic Use table, one page per visible finding, and Appendix A CBOM.
+The template supplies fixed headings, field labels, section intros, and the
 executive summary's appendix link. A use's recommendation and `tables` follow its description.
 Table titles and column headers appear only where each table starts, even when its rows continue
 onto another page.

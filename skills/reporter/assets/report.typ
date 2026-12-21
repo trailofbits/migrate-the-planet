@@ -82,6 +82,24 @@
     if run.url == none { body } else { link(run.url, text(fill: rgb("#ad2b43"), body)) }
   }
 })
+#section-intro("Reviewed Targets",
+  [The assessment consisted of an automated review of the following targets.])
+#for target in report.targets {
+  v(17.55pt)
+  block(sticky: true, text(font: display-font, size: 11pt, weight: "medium", fill: red,
+                           target.group))
+  v(6.5pt)
+  for (i, t) in target.entries.enumerate() {
+    if i > 0 { v(2.74pt) }
+    set text(font: mono)
+    if t.revision == none {
+      block(wrap(t.name, 468pt))
+    } else {
+      grid(columns: (180pt, 1fr), wrap(t.name, 175pt), wrap(t.revision, 288pt))
+    }
+  }
+}
+#pagebreak()
 #section-intro("Executive Summary", paragraph(report.summary.first()))
 #for runs in report.summary.slice(1) {
   v(15.21pt)
@@ -290,24 +308,6 @@
   for (i, t) in u.tables.enumerate() {
     v(if i == 0 { 13.7pt } else { 11.4pt })
     key-table(t)
-  }
-}
-#pagebreak()
-#section-intro("Reviewed Targets",
-  [The assessment consisted of an automated review of the following targets.])
-#for target in report.targets {
-  v(17.55pt)
-  block(sticky: true, text(font: display-font, size: 11pt, weight: "medium", fill: red,
-                           target.group))
-  v(6.5pt)
-  for (i, t) in target.entries.enumerate() {
-    if i > 0 { v(2.74pt) }
-    set text(font: mono)
-    if t.revision == none {
-      block(wrap(t.name, 468pt))
-    } else {
-      grid(columns: (180pt, 1fr), wrap(t.name, 175pt), wrap(t.revision, 288pt))
-    }
   }
 }
 #pagebreak()
