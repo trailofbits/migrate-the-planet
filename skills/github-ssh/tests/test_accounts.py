@@ -4,6 +4,7 @@ from urllib.error import URLError
 
 import accounts
 import collect
+import conftest
 import pytest
 from conftest import assert_valid, ecdsa, ed25519, rsa
 
@@ -144,3 +145,21 @@ def test_invalid_targets_are_rejected():
     ]:
         with pytest.raises(collect.ValidationError):
             collect.collect(target)
+
+
+def test_gitlab_composite_registration_preserves_roles(http, ssh, monkeypatch):
+    name = "ssh-mldsa44-ed25519"
+    key = conftest.key_line(name, conftest.ssh_string(bytes(1344)))
+    monkeypatch.setattr(conftest, "SERVER_SIGS", [name])
+    http[f"{GL}/users/alice/keys"] = [[{"key": key, "usage_type": "auth_and_signing"}]]
+    findings = collect.collect({"id": "gl", "kind": "gitlab-user", "username": "alice"})
+    assert_valid(findings)
+    signing, auth = findings["uses"]
+    assert findings["gaps"] == []
+    assert signing["systems"][0]["feature"] == "git-commit-signing"
+    assert auth["systems"][0]["feature"] == "ssh-authentication"
+    assert [item["excerpt"] for item in signing["evidence"]] == [key]
+    assert [item["excerpt"] for item in auth["evidence"]] == [key, name]
+    for use in (signing, auth):
+        assert use["systems"][0]["supports"] is None
+        assert use["algorithms"][0]["family"] == "Composite-ML-DSA"

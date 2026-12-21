@@ -111,3 +111,42 @@ def test_rows_carry_the_ssh_identifier():
     assert algorithms.public_key(ecdsa("nistp384"))[0]["identifier"] == "ecdsa-sha2-nistp384"
     assert algorithms.kex("curve25519-sha256@libssh.org")["identifier"] == "curve25519-sha256"
     assert algorithms.host_signature("ssh-ed25519", None)["identifier"] == "ssh-ed25519"
+
+
+def test_composite_public_key_and_host_signature():
+    name = "ssh-mldsa44-ed25519"
+    line = key_line(name, ssh_string(bytes(1344)))
+    row, label = algorithms.public_key(line)
+    assert row == algorithms.host_signature(name, None)
+    assert row == {
+        "name": name,
+        "identifier": name,
+        "family": "Composite-ML-DSA",
+        "primitive": "signature",
+        "operation": "sign",
+        "parameters": {"parameterSet": "ML-DSA-44", "curve": "Ed25519"},
+        "condition": None,
+    }
+    assert label == "ML-DSA-44 + Ed25519"
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        ssh_string(bytes(1343)),
+        ssh_string(bytes(1345)),
+        ssh_string(bytes(1344))[:-1],
+        ssh_string(bytes(1344)) + b"x",
+        ssh_string(bytes(1312)) + ssh_string(bytes(32)),
+    ],
+)
+def test_invalid_composite_public_key(payload):
+    with pytest.raises(ValueError):
+        algorithms.public_key(key_line("ssh-mldsa44-ed25519", payload))
+
+
+def test_experimental_composite_is_not_the_standard_type():
+    name = "ssh-mldsa44-ed25519@openssh.com"
+    row, _ = algorithms.public_key(key_line(name, ssh_string(bytes(1344))))
+    assert row["family"] == algorithms.host_signature(name, None)["family"] == "unknown"
+    assert row["identifier"] == name

@@ -12,6 +12,7 @@ import progress
 import writer
 from common import ASSETS, SCHEMAS, fail, load_json, load_text, validate, write_json
 
+SSH_COMPOSITE = "ssh-mldsa44-ed25519"
 KEY_EXCHANGE = {"key-agreement", "kem", "public-key-encryption"}
 GROUPS = {
     "github-repository": "repositories",
@@ -381,7 +382,7 @@ class Assessor:
     def system(self, system: dict, primitive: str) -> Constraint:
         row = {k: system[k] for k in ("kind", "name", "feature", "version")}
         if system["supports"] is not None:
-            options = [a for a in system["supports"]["algorithms"] if a in self.ref["algorithms"]]
+            options = [a for a in system["supports"]["algorithms"] if self.serves(a, primitive)]
             note = (
                 None
                 if options
@@ -397,22 +398,21 @@ class Assessor:
         answer = self.answers[i]
         versions = {o["algorithm"]: o["minVersion"] for o in answer["options"]}
         identifiers = {o["algorithm"]: o["identifier"] for o in answer["options"]}
-        options = list(versions)
-        if system["feature"] == "unknown":
-            options = [o for o in options if self.serves(o, primitive)]
+        options = [o for o in versions if self.serves(o, primitive)]
         row |= {"source": f"answers/{i}", "options": options}
         return Constraint(
             row, answer["status"], answer["note"], versions, identifiers, answer["watch"]
         )
 
     def serves(self, option: str, primitive: str) -> bool:
-        """Whether a researched option can replace `primitive`.
-
-        An answer for a system with an `unknown` feature may list replacements for several
-        primitives; an option whose family the generic lists give only to other primitives is
-        dropped from this path.
-        """
+        """Check each observed or researched option against the primitive it would replace."""
         algorithms, generic = self.ref["algorithms"], self.ref["generic"]
+        if option not in algorithms:
+            return False
+        # The composite SSH key is a signature option only when explicitly supported.
+        # It is deliberately absent from the generic signature defaults.
+        if algorithms[option]["family"] == "Composite-ML-DSA":
+            return primitive == "signature"
         mine, others = set(), set()
         for key, options in generic.items():
             families = {algorithms[o]["family"] for o in options}
@@ -483,7 +483,7 @@ class Assessor:
                 for c in route.constraints
                 if c.identifiers.get(route.selected)
             ),
-            None,
+            route.selected if route.selected == SSH_COMPOSITE else None,
         )
         return route
 
@@ -632,9 +632,30 @@ class Assessor:
                 return self.say(key + through, system=c.row["name"], version=version, **fields)
         return None
 
+    def shortfall(self, path: Route) -> str:
+        """Explain why a selected option falls short of the current key's strength."""
+        return self.say(
+            "shortfall",
+            requiredBits=path.required,
+            current=path.current,
+            selected=path.display(),
+        )
+
     def recommend(self, path: Route) -> str:
+        message = self.change(path)
+        if path.shortfall:
+            message += " " + self.shortfall(path)
+        return message
+
+    def change(self, path: Route) -> str:
+        """Describe the action the user can take for this migration path."""
         if path.accepted:
             return self.say("recommend-reject", current=path.current, accepted=path.accepted)
+        if SSH_COMPOSITE in (path.selected, path.identifier):
+            for constraint in path.constraints:
+                row = constraint.row
+                if row["kind"] == "service" and row["feature"] == "ssh-host-key":
+                    return self.say("recommend-host-key", service=row["name"])
         if not path.current:
             # The algorithm is undetermined; the researched system offers a replacement.
             fields = {"selected": path.display()}
@@ -650,8 +671,6 @@ class Assessor:
         key = f"recommend-upgrade-{kind}" if path.upgrade else f"recommend-{kind}"
         fields = {"current": path.current, "selected": path.display()}
         parts = [self.sponsor(path), self.say(key, **(path.upgrade or {}), **fields)]
-        if path.shortfall:
-            parts.append(self.say("shortfall", requiredBits=path.required, **fields))
         return " ".join(p for p in parts if p)
 
     def follow(self, path: Route) -> str | None:
@@ -764,9 +783,6 @@ class Assessor:
         profile = target["kind"] == "gcp-os-login-profile"
         tables = self.key_tables(uses, judged, kind=target["kind"])
         intro = self.text[f"cloud-ssh-intro-{target['kind']}"] if cloud else self.text["org-intro"]
-        # Recommend a new key only when some key's replacement is the classical fallback.
-        fallback = code(self.ref["classicalFallback"]["ssh"]["identifier"])
-        weak = any(row[-1] == fallback for t in tables for row in t["rows"])
         return {
             "id": f"{target['id']}-ssh-keys",
             "title": self.say(
@@ -780,9 +796,7 @@ class Assessor:
             "locations": uses[0]["location"]["values"] if profile else [target["name"]],
             "description": intro + "\n\n" + self.text["org-colors"],
             "recommendation": (
-                self.say("org-recommendation", service=service, file=service.lower())
-                if weak
-                else None
+                None if cloud else self.key_instructions(service, tables, judgments)
             ),
             "tables": tables,
             "basis": {
@@ -791,6 +805,33 @@ class Assessor:
             },
             "cbom": self.cbom_all(uses, target),
         }
+
+    def key_instructions(
+        self, service: str, tables: list[dict], judgments: list[Judgment]
+    ) -> str | None:
+        """Scope key generation instructions to the replacements in the account tables."""
+        fallback = code(self.ref["classicalFallback"]["ssh"]["identifier"])
+        needs_fallback = any(row[-1] == fallback for t in tables for row in t["rows"])
+        composites = [
+            path
+            for judgment in judgments
+            for path in judgment.paths
+            if path.migration == "Yes" and SSH_COMPOSITE in (path.selected, path.identifier)
+        ]
+        if not composites:
+            if needs_fallback:
+                return self.say("org-recommendation", service=service, file=service.lower())
+            return None
+
+        labels = dict.fromkeys(code(path.identifier or SSH_COMPOSITE) for path in composites)
+        instructions = [self.say("org-composite", keys=self.join(list(labels)))]
+        for path in composites:
+            if path.shortfall:
+                instructions.append(self.shortfall(path))
+        if needs_fallback:
+            instructions.append(self.say("org-fallback", file=service.lower()))
+        instructions.append(self.say("org-register", service=service))
+        return " ".join(dict.fromkeys(instructions))
 
     def key_tables(self, uses: list[dict], judged: dict, *, kind: str | None = None) -> list[dict]:
         cloud = kind in CLOUD_INVENTORIES

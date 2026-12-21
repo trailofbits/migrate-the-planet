@@ -160,6 +160,12 @@ No post-quantum replacement is supported by all of {systems}.
 
 {system} supports {family} through `{identifier}`.
 
+## recommend-host-key
+
+Verify the `ssh-mldsa44-ed25519` host key against the fingerprint published by {service}.
+Add the verified key to `~/.ssh/known_hosts`. With OpenSSH 10.6 or later, prefer this key
+by setting `HostKeyAlgorithms ^ssh-mldsa44-ed25519` in the host's section of `~/.ssh/config`.
+
 ## recommend-upgrade-signature
 
 Upgrade {system} to version {version} and replace the {current} key with an {selected} key.
@@ -346,6 +352,22 @@ Currently used
 ## column-target
 
 Suggested replacement
+
+## org-composite
+
+For rows that suggest {keys}, use OpenSSH 10.6 or later to generate a key
+with `ssh-keygen -t mldsa44-ed25519`. Choose an unused filename when prompted.
+
+## org-fallback
+
+Only for rows that suggest `ecdsa-sha2-nistp521`, generate an interim classical key with
+`ssh-keygen -t ecdsa -b 521 -f ~/.ssh/{file}_p521`.
+
+## org-register
+
+Register each new public key with {service} for the role shown in the table.
+Verify that authentication or commit signing works with the new key before removing the old
+registration for that role.
 
 ## org-recommendation
 

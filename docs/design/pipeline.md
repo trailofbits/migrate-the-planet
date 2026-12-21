@@ -89,7 +89,9 @@ records what it observed and nothing it would have to guess:
   `secp384r1`); ECDSA and ECDH with a curve are `ECDSA secp384r1` and `ECDH secp384r1`;
   `X25519`, `X448`, `Ed25519` and `Ed448` stand alone; RSA with a size is `RSA-4096`;
   ML-KEM and ML-DSA use their parameter set (`ML-KEM-768`); other names keep the vendor
-  spelling with hyphens before numbers (`HMAC-SHA-512`).
+  spelling with hyphens before numbers (`HMAC-SHA-512`). The SSH composite signature
+  `ssh-mldsa44-ed25519` is one `Composite-ML-DSA` row with parameter set `ML-DSA-44` and
+  curve `Ed25519`.
 - **systems**: the products, services or protocols that must support a replacement, e.g.
   `{"kind": "product", "name": "strongSwan", "feature": "certificate-signature", "version":
   "unknown"}` or `{"kind": "service", "name": "GitHub", "feature": "git-commit-signing"}`.
@@ -184,7 +186,9 @@ with AES-256-GCM and ECP384 is assessed for ECP384's key agreement only.
      feature is `unknown`): its `supports` list when present (`observed`), else the research
      answer for `(kind, name, feature)`;
    - the reference protocol entry for `(use.protocol, primitive)`, when one exists.
-   Options are algorithm names; names not in `reference.algorithms` are ignored.
+   Keep only observed or researched algorithms in `reference.algorithms` that apply to
+   the path's primitive. `ssh-mldsa44-ed25519` requires explicit support and only applies
+   to signature paths.
 2. Any system with no PQ option (`unsupported`, empty protocol options, or an observed list
    with no known replacement) → migration **No**, using that system's note.
 3. Else no constraining systems → options are `reference.generic[primitive]`, migration
@@ -231,7 +235,8 @@ as `unknown`, feature names or vocabulary values.
 - `recommendation`, from templates in `skills/evaluator/assets/text.md`:
   - Path Yes: names the system, the upgrade if any, and the selected replacement, e.g.
     "strongSwan 6.0.0 supports ML-KEM through `mlkem768`. Upgrade strongSwan to version
-    6.0.0 and configure `mlkem768` key exchange."
+    6.0.0 and configure `mlkem768` key exchange." For a service's composite SSH host key,
+    tell the client how to verify the published fingerprint and prefer that host key.
   - Path No because research found no support: one line with the `watch` link, e.g.
     "Stay up to date on [Apple's documentation on IKEv2 certificates](https://…) to see if
     support for post-quantum signatures becomes available." Null when a reference protocol
@@ -275,7 +280,9 @@ report, not one per member key:
 - The description explains the count, the colors, and the classical fallback in
   separate paragraphs. When any key uses the classical fallback, the recommendation
   gives the `ssh-keygen` command, the relevant registration role, and removal of obsolete
-  registrations after the replacement works where appropriate. The use's `cbom` and `basis`
+  registrations after the replacement works where appropriate. If the tables suggest
+  `ssh-mldsa44-ed25519`, include its OpenSSH version and generation command, preserve any
+  strength warnings, and scope each command to the matching rows. The use's `cbom` and `basis`
   retain the member keys individually.
 
 `basis` records each alternative's primitive, reference pointer and strength, and one entry
