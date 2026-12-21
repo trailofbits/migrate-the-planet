@@ -986,3 +986,23 @@ def test_cloud_without_replacement_reserves_yellow_for_strong_classical(family, 
     assert row[2] == "No documented replacement"
     assert finding["recommendation"] is None
     assert "Gray" in finding["description"] and "128" in finding["description"]
+
+
+@pytest.mark.parametrize(
+    ("kind", "feature", "source"),
+    [
+        ("aws-ssh-inventory", "ssh-authentication", "provisioning"),
+        ("digitalocean-ssh-inventory", "ssh-authentication", "provisioning"),
+        ("azure-ssh-inventory", "git-commit-signing", "registry"),
+        ("azure-ssh-inventory", "ssh-authentication", None),
+        ("gcp-ssh-directory", "git-commit-signing", None),
+        ("gcp-os-login-profile", "ssh-authentication", "registry"),
+        ("gitlab-project", "ssh-authentication", "provisioning"),
+    ],
+)
+def test_inventory_rejects_conflicting_registration(kind, feature, source):
+    key = use([], [product("service", feature)], "ssh")
+    if source:
+        key["keyRegistration"] = {"sourceKind": source}
+    with pytest.raises(SystemExit, match=f"u1.*{kind}.*(feature|sourceKind)"):
+        assessor().cbom(key, TARGET | {"kind": kind})

@@ -23,12 +23,12 @@ LABELS = (
     "table for each role. The same "
     "key or algorithm may occur multiple times if it is used in different contexts. ID Title "
     "Post-quantum Migration possible Not Applicable Post-quantum secure: Migration path "
-    "available: Appendix A: Cryptographic Bill of Materials Each algorithm and named protocol "
-    "appears once per distinct parameter set. Finding numbers link to the public-key uses in "
-    "this report; a dash means no migration finding is shown. "
-    "Component Role Findings Algorithm Protocol Curve: Hash: Key bits: "
-    "Parameter set: No named cryptographic components were recorded. · IKE IPsec OpenPGP — "
-    "SSH WireGuard X.509 Algorithms: Target: "
+    "available: Appendix A: Cryptographic Bill of Materials This table lists algorithms and "
+    "named protocols. Separate rows distinguish parameter sets, provider-specific SSH key "
+    "identifiers and SSH key roles. Select a finding number to read its assessment. "
+    "A dash means no finding is shown. Component Role Findings "
+    "No named cryptographic components were recorded. · IKE IPsec OpenPGP — "
+    "SSH WireGuard X.509 Algorithms: Target: Authentication Commit signing "
     "Description Recommendation No One public-key finding findings call calls for post-quantum "
     "migration. involve involves an undetermined algorithm. algorithms. Appendix B:"
 )
@@ -84,6 +84,47 @@ def strings(value):
 
 def test_sample_matches_schema():
     Draft202012Validator(load(SCHEMAS / "assessment.schema.json")).validate(assessment())
+
+
+@pytest.mark.parametrize(
+    ("kind", "allowed"),
+    [
+        ("github-user", {"authentication", "commit-signing"}),
+        ("github-organization", {"authentication", "commit-signing"}),
+        ("gitlab-user", {"authentication", "commit-signing"}),
+        ("gitlab-group", {"authentication", "commit-signing"}),
+        ("gitlab-project", {"authentication", "commit-signing"}),
+        ("gcp-os-login-profile", {"os-login-authentication"}),
+        ("gcp-ssh-directory", {"os-login-authentication"}),
+        ("aws-ssh-inventory", {"instance-provisioning"}),
+        ("azure-ssh-inventory", {"vm-provisioning", "registered-ssh-key"}),
+        ("digitalocean-ssh-inventory", {"registered-ssh-key"}),
+        ("local-repository", set()),
+        ("github-repository", set()),
+        ("github-endpoint", set()),
+        ("gitlab-endpoint", set()),
+        ("ssh-client", set()),
+    ],
+)
+def test_cbom_role_matches_target_kind(kind, allowed):
+    validator = Draft202012Validator(load(SCHEMAS / "assessment.schema.json"))
+    data = assessment()
+    data["uses"] = [data["uses"][0]]
+    cbom = data["uses"][0]["cbom"]
+    cbom["target"]["kind"] = kind
+    assert validator.is_valid(data) == (not allowed)
+    for role in (
+        "authentication",
+        "commit-signing",
+        "os-login-authentication",
+        "instance-provisioning",
+        "vm-provisioning",
+        "registered-ssh-key",
+        "unknown",
+        None,
+    ):
+        cbom["role"] = role
+        assert validator.is_valid(data) == (role in allowed), role
 
 
 def test_local_repository_kind_is_accepted_by_projection():
@@ -282,14 +323,24 @@ def test_pdf_cbom_rows_link_to_visible_findings():
     assert {row["ref"] for row in rows} == {c["bom-ref"] for c in components}
     assert next(row for row in rows if row["name"] == "AES-256-GCM")["findings"] == [3]
     assert next(row for row in rows if row["name"] == "ECP384")["findings"] == [2, 3]
-    assert next(row for row in rows if row["name"] == "Ed25519")["findings"] == [4, 6]
-    assert next(row for row in rows if row["name"] == "ECDSA secp256r1")["findings"] == [4]
+    ed = [row for row in rows if row["name"] == "ssh-ed25519"]
+    assert [(row["roles"], row["findings"]) for row in ed] == [
+        ("Authentication", [4, 6]),
+        ("Commit signing", [6]),
+    ]
+    assert next(row for row in rows if row["name"] == "ecdsa-sha2-nistp256")["findings"] == [4]
+    assert next(row for row in rows if row["name"] == "ecdsa-sha2-nistp384")["findings"] == [6]
+    assert next(row for row in rows if row["name"] == "secp384r1")["findings"] == [1]
+    assert next(row for row in rows if row["name"] == "ssh-rsa")["findings"] == [6]
     assert next(row for row in rows if row["name"] == "SSH")["findings"] == [4, 5, 6]
 
     reader, text = pdf_text(data)
     table = text.split("Appendix A: Cryptographic Bill of Materials", 1)[1]
     assert "Details" not in table
-    assert all(squeeze(row["name"]) in squeeze(table) for row in rows)
+    assert "ssh-ed25519Authentication4,6" in squeeze(table)
+    assert "ssh-ed25519Commitsigning6" in squeeze(table)
+    for row in rows:
+        assert squeeze(row["name"] + row["roles"]) in squeeze(table)
     appendix_page = next(
         i
         for i, page in enumerate(reader.pages)
@@ -300,6 +351,65 @@ def test_pdf_cbom_rows_link_to_visible_findings():
         f"finding-{number}" for row in rows for number in row["findings"]
     )
     assert set(appendix_links) <= set(reader.named_destinations)
+
+
+def test_long_component_name_stays_on_one_line():
+    data = assessment()
+    key = next(use for use in data["uses"] if use["id"] == "example-user-auth-1")
+    identifier = "sk-ecdsa-sha2-nistp256-cert-v01@openssh.com"
+    key["cbom"]["algorithms"][0]["identifier"] = identifier
+    _, text = pdf_text(data)
+    appendix = text.split("Appendix A: Cryptographic Bill of Materials", 1)[1]
+    assert identifier in appendix
+
+
+def test_appendix_uses_saved_role_independently_of_paths_and_cyclonedx():
+    data = assessment()
+    key = next(use for use in data["uses"] if use["id"] == "example-user-auth-1")
+    original = project(data)
+    key["cbom"]["role"] = "commit-signing"
+    assert project(data) == original
+    rows = report_view(data)["humanCbom"]
+    assert [(r["roles"], r["findings"]) for r in rows if r["name"] == "ssh-ed25519"] == [
+        ("Authentication", [6]),
+        ("Commit signing", [4, 6]),
+    ]
+
+
+def test_ssh_component_names_distinguish_inventory_identifiers_without_changing_cyclonedx():
+    data = assessment()
+    original = project(data)
+    key = next(use for use in data["uses"] if use["id"] == "example-user-auth-1")
+    key["cbom"]["algorithms"][0]["identifier"] = "sk-ssh-ed25519@openssh.com"
+    rows = report_view(data)["humanCbom"]
+    ref = "algorithm/Ed25519/EdDSA/signature/curve=Ed25519"
+    matching = [row for row in rows if row["ref"] == ref]
+    assert {(row["name"], row["roles"]): row["findings"] for row in matching} == {
+        ("sk-ssh-ed25519@openssh.com", "Authentication"): [4],
+        ("ssh-ed25519", "Authentication"): [6],
+        ("ssh-ed25519", "Commit signing"): [6],
+    }
+    assert project(data) == original
+    _, text = pdf_text(data)
+    appendix = text.split("Appendix A: Cryptographic Bill of Materials", 1)[1]
+    assert "sk-ssh-ed25519@openssh.com" in squeeze(appendix)
+    assert "provider-specific SSH key identifiers" in " ".join(appendix.split())
+
+
+@pytest.mark.parametrize("kind", ["github-user", "gitlab-user", "aws-ssh-inventory"])
+def test_inventory_component_uses_recorded_identifier_when_available(kind):
+    data = assessment()
+    key = next(use for use in data["uses"] if use["id"] == "example-user-auth-1")
+    key["cbom"]["target"]["kind"] = kind
+    if kind == "aws-ssh-inventory":
+        key["cbom"]["role"] = "instance-provisioning"
+    data["uses"] = [key]
+    algorithm = key["cbom"]["algorithms"][0]
+    for identifier, name in (("ssh-ed25519", "ssh-ed25519"), (None, "Ed25519")):
+        algorithm["identifier"] = identifier
+        row, protocol = human_cbom_rows(data)
+        assert row["name"] == name
+        assert protocol["name"] == "SSH" and protocol["findings"] == [1]
 
 
 def test_executive_summary_links_to_cbom_appendix_after_findings():
@@ -422,8 +532,8 @@ def test_hash_weakness_is_cbom_only_even_when_use_also_contains_a_kem():
     assert all(
         squeeze(name) in squeeze(table) for name in ("MD5", "SHA-1", "SHA-256", "OpenPGP", "X.509")
     )
-    assert "Parameter set: ML-KEM-768" in table
-    assert "Parameter set: ML-KEM-1024" in table
+    assert table.count("ML-KEM") == 2
+    assert "Parameter set:" not in table
 
 
 def test_code_spans_print_in_roboto_mono_without_backticks():

@@ -36,6 +36,13 @@ EXPECTED = {
         [("`unknown` (2 keys)", "ssh-ed25519"), ("`azureadmin`", "ssh-ed25519")],
     ),
 }
+ROLES = {
+    "gcp-os-login": ["os-login-authentication"],
+    "gcp-directory": ["os-login-authentication"],
+    "aws-ec2": ["instance-provisioning", "instance-provisioning"],
+    "digitalocean-team": ["registered-ssh-key"],
+    "azure-ssh": ["registered-ssh-key", "vm-provisioning", "vm-provisioning"],
+}
 PROVIDER_COPY = {
     "aws-ec2": (
         "The table lists SSH authentication keys from the supplied AWS EC2 export. "
@@ -140,6 +147,15 @@ def test_cloud_ssh_replay_prints_simplified_key_tables(tmp_path: Path, monkeypat
         for group in assessment["pdfKeyInventories"]
     }
     assert by_target.keys() == EXPECTED.keys()
+    appendix = "".join(pages).split("AppendixA:CryptographicBillofMaterials", 1)[1]
+    ed = "ssh-ed25519"
+    assert appendix.count(ed) == 4
+    assert ed + "OSLoginauthentication1,4" in appendix
+    assert ed + "Instanceprovisioning3" in appendix
+    assert ed + "RegisteredSSHkey2,5" in appendix
+    assert ed + "VMprovisioning5" in appendix
+    assert "ssh-rsaInstanceprovisioning3" in appendix
+    assert "SSHprotocol1,2,3,4,5" in appendix
     bom = json.loads((out / "cbom.cdx.json").read_text())
     for item in bom["components"]:
         expected = sorted(
@@ -154,6 +170,7 @@ def test_cloud_ssh_replay_prints_simplified_key_tables(tmp_path: Path, monkeypat
     for target, (title, keys) in EXPECTED.items():
         findings = json.loads((out / "findings" / f"{target}.json").read_text())
         assert findings["gaps"] == []
+        assert [registrations[u["id"]]["role"] for u in findings["uses"]] == ROLES[target]
         assert by_target[target]["useIds"] == [u["id"] for u in findings["uses"]]
         for use in findings["uses"]:
             assert registrations[use["id"]]["evidence"] == use["evidence"]

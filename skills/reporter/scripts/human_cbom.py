@@ -2,9 +2,17 @@
 
 from typing import Any
 
-from cbom import NO_PROTOCOL, algorithm_ref, protocol_ref
+from cbom import NO_PROTOCOL, SSH_INVENTORIES, algorithm_ref, protocol_ref
 
 Record = dict[str, Any]
+INVENTORY_ROLES = {
+    "authentication": "Authentication",
+    "commit-signing": "Commit signing",
+    "os-login-authentication": "OS Login authentication",
+    "instance-provisioning": "Instance provisioning",
+    "vm-provisioning": "VM provisioning",
+    "registered-ssh-key": "Registered SSH key",
+}
 PROTOCOL_LABELS = {
     "ike": "IKE",
     "ipsec": "IPsec",
@@ -13,52 +21,52 @@ PROTOCOL_LABELS = {
     "wireguard": "WireGuard",
     "x509": "X.509",
 }
-PARAMETER_LABELS = {
-    "curve": "Curve",
-    "hash": "Hash",
-    "keyBits": "Key bits",
-    "parameterSet": "Parameter set",
-}
+
+
+def component_name(cbom: Record, algorithm: Record) -> str:
+    """Show the provider's SSH key identifier when the collector recorded one."""
+    if cbom["target"]["kind"] in SSH_INVENTORIES and algorithm["identifier"]:
+        return algorithm["identifier"]
+    return algorithm["name"]
+
+
+def algorithm_role(algorithm: Record) -> str:
+    primitive, operation = algorithm["primitive"], algorithm["operation"]
+    return primitive if primitive == operation else f"{primitive} · {operation}"
 
 
 def rows(assessment: Record, finding_numbers: dict[int, int] | None = None) -> list[Record]:
     """Group all CBOM identities; link only findings present in the PDF."""
-    indexed: dict[str, Record] = {}
+    indexed: dict[tuple[str, str, str], Record] = {}
     for source_number, use in enumerate(assessment["uses"], 1):
         number = source_number if finding_numbers is None else finding_numbers.get(source_number)
         cbom = use["cbom"]
+        inventory = cbom["target"]["kind"] in SSH_INVENTORIES
+        role = INVENTORY_ROLES[cbom["role"]] if inventory else ""
         for algorithm in cbom["algorithms"]:
             ref = algorithm_ref(algorithm)
-            parameters = (
-                f"{PARAMETER_LABELS[key]}: {value}"
-                for key, value in sorted(algorithm["parameters"].items())
-            )
+            name = component_name(cbom, algorithm)
             row = indexed.setdefault(
-                ref,
+                (ref, name, role),
                 {
                     "ref": ref,
-                    "name": algorithm["name"],
-                    "kind": "Algorithm",
-                    "parameters": " · ".join(parameters),
+                    "name": name,
                     "roles": set(),
                     "findings": set(),
                 },
             )
-            primitive, operation = algorithm["primitive"], algorithm["operation"]
-            role = primitive if primitive == operation else f"{primitive} · {operation}"
-            row["roles"].add(role)
+            row["roles"].add(role if inventory else algorithm_role(algorithm))
             if number is not None:
                 row["findings"].add(number)
         protocol = cbom["protocol"]
         if protocol not in NO_PROTOCOL:
             ref = protocol_ref(protocol)
+            name = PROTOCOL_LABELS.get(protocol, protocol)
             row = indexed.setdefault(
-                ref,
+                (ref, name, ""),
                 {
                     "ref": ref,
-                    "name": PROTOCOL_LABELS.get(protocol, protocol),
-                    "kind": "Protocol",
-                    "parameters": "",
+                    "name": name,
                     "roles": {"protocol"},
                     "findings": set(),
                 },

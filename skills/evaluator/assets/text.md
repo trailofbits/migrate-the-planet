@@ -325,11 +325,11 @@ one SSH authentication key
 
 {count} SSH authentication keys
 
-## user-signing-one
+## user-commit-signing-one
 
 one commit signing key
 
-## user-signing-many
+## user-commit-signing-many
 
 {count} commit signing keys
 
@@ -355,7 +355,7 @@ Gray marks other keys without a suggested replacement.
 
 SSH authentication
 
-## key-signing
+## key-commit-signing
 
 commit signing
 
@@ -428,7 +428,7 @@ No documented replacement
 
 Authentication keys
 
-## table-signing
+## table-commit-signing
 
 Signing keys
 

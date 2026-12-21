@@ -186,12 +186,12 @@
       ..("Component", "Role", "Findings").map(name =>
         text(weight: "semibold", name))),
     ..rows.map(row => (
-      table.cell({
-        text(weight: "semibold", wrap(row.name, 196pt))
-        linebreak()
-        text(size: 8pt, fill: rgb("#576675"), wrap(
-          if row.parameters == "" { row.kind } else { row.kind + " · " + row.parameters },
-          196pt))
+      table.cell(context {
+        let name = text(weight: "semibold", row.name)
+        let width = measure(name).width
+        let available = columns.first() - 14pt
+        set text(size: (available / width) * 1em) if width > available
+        name
       }),
       wrap(row.roles, 151pt),
       if row.findings.len() == 0 { [—] } else {
@@ -312,8 +312,9 @@
 }
 #pagebreak()
 #section-intro("Appendix A: Cryptographic Bill of Materials",
-  [Each algorithm and named protocol appears once per distinct parameter set. Finding numbers
-   link to the public-key uses in this report; a dash means no migration finding is shown.])
+  [This table lists algorithms and named protocols. Separate rows distinguish parameter sets,
+   provider-specific SSH key identifiers and SSH key roles. Select a finding number to read its
+   assessment. A dash means no finding is shown.])
 #label("cbom-appendix")
 #if report.humanCbom.len() > 0 {
   v(15.35pt)

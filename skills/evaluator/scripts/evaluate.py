@@ -8,6 +8,7 @@ import sys
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import cast
 
 import progress
 import writer
@@ -52,15 +53,17 @@ ACCOUNTS = {
     "azure-ssh-inventory": "azure-ssh",
     "digitalocean-ssh-inventory": "do-ssh",
 }
-CLOUD_INVENTORIES = {
-    "aws-ssh-inventory",
-    "azure-ssh-inventory",
-    "digitalocean-ssh-inventory",
-    "gcp-os-login-profile",
-    "gcp-ssh-directory",
+# Cloud collectors record ssh-authentication for every key. The source distinguishes
+# standalone registry entries from keys in Azure VM and scale set provisioning models.
+CLOUD_INVENTORIES: dict[str, dict[str | None, str]] = {
+    "aws-ssh-inventory": {"registry": "instance-provisioning"},
+    "azure-ssh-inventory": {"registry": "registered-ssh-key", "provisioning": "vm-provisioning"},
+    "digitalocean-ssh-inventory": {"registry": "registered-ssh-key"},
+    "gcp-os-login-profile": {None: "os-login-authentication"},
+    "gcp-ssh-directory": {None: "os-login-authentication"},
 }
 USER_INVENTORIES = {"github-user", "gitlab-user"}
-KEY_TABLES = {"ssh-authentication": "authentication", "git-commit-signing": "signing"}
+KEY_ROLES = {"ssh-authentication": "authentication", "git-commit-signing": "commit-signing"}
 
 # Report order: actionable first. An Unknown use may have a migration verdict from the
 # systems it names.
@@ -161,11 +164,42 @@ class Judgment:
         return [a["name"] for a in self.alternatives if a["postQuantum"] == "unknown"]
 
 
+def key_role(use: dict) -> str:
+    """Require a single registration role, even for keys with no migration path."""
+    features = {system["feature"] for system in use["systems"]}
+    if len(features) != 1 or not features <= KEY_ROLES.keys():
+        fail(
+            f"use {use['id']} needs one SSH key feature (ssh-authentication or "
+            f"git-commit-signing), got {sorted(features)}"
+        )
+    return KEY_ROLES[features.pop()]
+
+
+def inventory_role(use: dict, kind: str) -> str:
+    """Resolve the registration's purpose from the collector's structured facts."""
+    role = key_role(use)
+    source = use["keyRegistration"]["sourceKind"] if "keyRegistration" in use else None
+    if kind not in CLOUD_INVENTORIES:
+        if source is not None:
+            fail(f"use {use['id']} on {kind} has unexpected keyRegistration.sourceKind {source}")
+        return role
+    if role != "authentication":
+        fail(f"use {use['id']} on {kind} requires feature ssh-authentication")
+    if source not in CLOUD_INVENTORIES[kind]:
+        fail(f"use {use['id']} on {kind} has invalid keyRegistration.sourceKind {source}")
+    return CLOUD_INVENTORIES[kind][source]
+
+
 def load_findings(paths: list[Path]) -> list[dict]:
     documents = []
     for path in paths:
         document = load_json(path)
         validate(document, SCHEMAS / "findings.schema.json", str(path))
+        document = cast(dict, document)
+        kind = document["target"]["kind"]
+        if kind in ACCOUNTS:
+            for use in document["uses"]:
+                inventory_role(use, kind)
         documents.append(document)
     check_references(documents)
     return documents
@@ -832,13 +866,6 @@ class Assessor:
             "useIds": [use["id"] for use in uses],
         }
 
-    @staticmethod
-    def key_role(use: dict) -> str | None:
-        return next(
-            (KEY_TABLES[s["feature"]] for s in use["systems"] if s["feature"] in KEY_TABLES),
-            None,
-        )
-
     def key_colors(self, *, gray: bool = True) -> str:
         legend = self.say("key-colors", bits=self.ref["classicalFallback"]["ssh"]["maxBits"])
         return legend + " " + self.text["key-gray"] if gray else legend
@@ -847,10 +874,10 @@ class Assessor:
         self, service: str, uses: list[dict], tables: list[dict], verdict: str, *, review: bool
     ) -> str:
         """Count registrations before grouping identical rows within each role."""
-        counts = Counter(self.key_role(use) for use in uses)
+        counts = Counter(key_role(use) for use in uses)
         keys = [
             self.counted(f"user-{role}", counts[role])
-            for role in KEY_TABLES.values()
+            for role in KEY_ROLES.values()
             if counts[role]
         ]
         lines = [self.say("user-intro", service=service, keys=self.join(keys))]
@@ -878,10 +905,10 @@ class Assessor:
         for use, judgment, path in migrations:
             current = self.join([self.key_type(a) for a in use["algorithms"]])
             template = "key-verify" if judgment.post_quantum == "Unknown" else "key-migrate"
-            groups.setdefault((template, current, path.key_target()), set()).add(self.key_role(use))
+            groups.setdefault((template, current, path.key_target()), set()).add(key_role(use))
         instructions = []
         for (template, current, target), roles in groups.items():
-            labels = [self.text[f"key-{r}"] for r in KEY_TABLES.values() if r in roles]
+            labels = [self.text[f"key-{r}"] for r in KEY_ROLES.values() if r in roles]
             instructions.append(
                 self.say(template, current=current, target=target, role=self.join(labels))
             )
@@ -912,7 +939,7 @@ class Assessor:
         migrations = [
             (use, judgment, path)
             for use, judgment in registrations
-            if (path := judgment.key_path()) and self.key_role(use)
+            if (path := judgment.key_path())
         ]
         if not user and not migrations:
             return self.say("org-recommendation", service=service, file=service.lower())
@@ -934,11 +961,9 @@ class Assessor:
 
     def key_tables(self, uses: list[dict], judged: dict, *, kind: str | None = None) -> list[dict]:
         cloud = kind in CLOUD_INVENTORIES
-        rows = {name: [] for name in KEY_TABLES.values()}
+        rows = {name: [] for name in KEY_ROLES.values()}
         for use in uses:
-            table = self.key_role(use)
-            if table is None:
-                continue
+            table = key_role(use)
             subject = use["location"]["values"][0]
             if kind in ("aws-ssh-inventory", "digitalocean-ssh-inventory") and subject == "unknown":
                 subject = use["keyRegistration"]["resourceId"]
@@ -1018,6 +1043,8 @@ class Assessor:
     @staticmethod
     def cbom(use: dict, target: dict) -> dict:
         facts = {k: use[k] for k in ("assetType", "protocol")}
+        if target["kind"] in ACCOUNTS:
+            facts["role"] = inventory_role(use, target["kind"])
         target = {k: target[k] for k in ("id", "kind", "name")}
         return {
             "target": target,

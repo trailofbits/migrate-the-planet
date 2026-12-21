@@ -96,6 +96,7 @@
     },
     {
       "id": "example-user-signing-1",
+      "role": "commit-signing",
       "postQuantum": "No",
       "migration": "No",
       "paths": [
@@ -110,6 +111,7 @@
     },
     {
       "id": "example-user-auth-1",
+      "role": "authentication",
       "postQuantum": "No",
       "migration": "No",
       "paths": [
@@ -124,6 +126,7 @@
     },
     {
       "id": "org-example-member-a-auth-1",
+      "role": "authentication",
       "postQuantum": "No",
       "migration": "No",
       "paths": [

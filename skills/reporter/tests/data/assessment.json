@@ -516,6 +516,7 @@
         ]
       },
       "cbom": {
+        "role": "commit-signing",
         "target": {
           "id": "example-user",
           "kind": "github-user",
@@ -592,6 +593,7 @@
         ]
       },
       "cbom": {
+        "role": "authentication",
         "target": {
           "id": "example-user",
           "kind": "github-user",
@@ -770,6 +772,7 @@
         ]
       },
       "cbom": {
+        "role": "authentication",
         "target": {
           "id": "example-org",
           "kind": "github-organization",
@@ -846,6 +849,7 @@
         ]
       },
       "cbom": {
+        "role": "authentication",
         "target": {
           "id": "example-org",
           "kind": "github-organization",
@@ -922,6 +926,7 @@
         ]
       },
       "cbom": {
+        "role": "authentication",
         "target": {
           "id": "example-org",
           "kind": "github-organization",
@@ -998,6 +1003,7 @@
         ]
       },
       "cbom": {
+        "role": "commit-signing",
         "target": {
           "id": "example-org",
           "kind": "github-organization",

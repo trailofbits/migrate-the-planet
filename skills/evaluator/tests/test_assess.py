@@ -31,6 +31,7 @@ def test_matches_expected(tmp_path):
         links = evaluate.LINK.findall(use["recommendation"] or "")
         assert [url for _, url in links] == ([want["watch"]] if want["watch"] else []), want["id"]
         assert use["tables"] == [], want["id"]
+        assert use["cbom"].get("role") == want.get("role"), want["id"]
     inventories = assessment["pdfKeyInventories"]
     for inventory, want in zip(inventories, expected["pdfKeyInventories"], strict=True):
         assert {k: inventory[k] for k in want} == want, want["id"]
@@ -39,6 +40,21 @@ def test_matches_expected(tmp_path):
     assert assessment["githubSshKeyExchange"]["checkCommand"] == (
         "ssh -S none -vT git@github.com 2>&1 | grep 'kex: algorithm:'"
     )
+
+
+@pytest.mark.parametrize(
+    "features",
+    [[], ["unknown"], ["ssh-host-key"], ["ssh-authentication", "git-commit-signing"]],
+)
+def test_inventory_requires_unambiguous_feature(tmp_path, features):
+    document = load(EXAMPLES / "findings-github-user.json")
+    key = document["uses"][0]
+    key["systems"] = [{**key["systems"][0], "feature": feature} for feature in features]
+    path = tmp_path / "findings.json"
+    path.write_text(json.dumps(document))
+    with pytest.raises(SystemExit, match=f"{key['id']}.*feature"):
+        run(tmp_path, [path], EXAMPLES / "research.json")
+    assert not (tmp_path / "assessment.json").exists()
 
 
 def test_github_ssh_guide_depends_on_target_not_key_findings():

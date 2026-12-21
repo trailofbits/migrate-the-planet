@@ -266,6 +266,21 @@ its registrations in `useIds` and supplies the aggregate verdict, text and role 
 These assessments use templates without a model call. A target with no recorded keys
 appears only in Reviewed Targets and any applicable guide.
 
+For every SSH key registration, including post-quantum keys, the evaluator saves
+`uses[].cbom.role`. Other uses omit the field. Each registration must have one distinct
+`systems[].feature`. GitHub and GitLab use `ssh-authentication` or `git-commit-signing`.
+Cloud inventories require `ssh-authentication`. For AWS, Azure and DigitalOcean the evaluator
+also checks `keyRegistration.sourceKind`. It rejects conflicting or missing evidence.
+
+| Registration | Saved role | Appendix A |
+|---|---|---|
+| GitHub or GitLab authentication | `authentication` | Authentication |
+| GitHub or GitLab signing | `commit-signing` | Commit signing |
+| OS Login profile or Workspace Directory | `os-login-authentication` | OS Login authentication |
+| EC2 key pair (`registry`) | `instance-provisioning` | Instance provisioning |
+| Azure VM or scale set (`provisioning`) | `vm-provisioning` | VM provisioning |
+| Azure or DigitalOcean key (`registry`) | `registered-ssh-key` | Registered SSH key |
+
 - A user finding is titled "SSH keys for GitHub user `<username>`" (or GitLab). Its User
   field gives the username. The description counts registrations by role, so a key
   registered for both roles appears in both tables. When no change is suggested, the
@@ -329,10 +344,16 @@ onto another page.
 Cells render code spans in monospace, like running text.
 
 The PDF appendix and CycloneDX 1.7 CBOM both retain every recorded algorithm, including hashes
-and symmetric cryptography, and every named protocol. The appendix groups algorithms by name,
-family, primitive and parameters, and lists each named protocol once. It shows recorded roles
-and parameters, with finding numbers linked to visible public-key uses; a dash marks components
-without a PDF finding. Distinct parameter sets remain separate rows.
+and symmetric cryptography, and every named protocol. CycloneDX identifies algorithms by
+name, family, primitive and parameters. The Component column in Appendix A shows only the
+algorithm or protocol name on one line. For SSH keys it uses the provider identifiers
+recorded in account and cloud inventories. For example, `ssh-ed25519` and
+`sk-ssh-ed25519@openssh.com` appear on separate rows even when they share one CycloneDX
+component. If the identifier is null, the Component column shows the algorithm name.
+Each distinct SSH key role gets its own row for that component and identifier. The row
+links only to findings with that role. Other algorithms show their primitive and operation.
+The appendix lists each named protocol once. A dash marks a component without a PDF finding.
+The saved SSH role does not affect CycloneDX component identity or occurrences.
 
 Backtick spans in descriptions, recommendations and summary text are printed in the report's
 monospace font without the backticks, and Markdown links in recommendations and summary text

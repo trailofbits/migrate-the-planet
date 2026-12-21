@@ -488,7 +488,7 @@
       }
     },
     "cbom": {
-      "description": "Facts the reporter projects to CycloneDX, copied from the collector findings.",
+      "description": "Collector facts for CycloneDX and Appendix A, with SSH roles for the PDF.",
       "type": "object",
       "required": [
         "target",
@@ -498,7 +498,51 @@
         "evidence"
       ],
       "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {"properties": {"target": {"properties": {"kind": {"enum": [
+            "github-repository", "local-repository", "ssh-client",
+            "github-endpoint", "gitlab-endpoint"
+          ]}}}}},
+          "then": {"properties": {"role": false}},
+          "else": {"required": ["role"]}
+        },
+        {
+          "if": {"properties": {"target": {"properties": {"kind": {"enum": [
+            "github-user", "github-organization", "gitlab-user", "gitlab-group", "gitlab-project"
+          ]}}}}},
+          "then": {"properties": {"role": {"enum": ["authentication", "commit-signing"]}}}
+        },
+        {
+          "if": {"properties": {"target": {"properties": {"kind": {"enum": [
+            "gcp-os-login-profile", "gcp-ssh-directory"
+          ]}}}}},
+          "then": {"properties": {"role": {"const": "os-login-authentication"}}}
+        },
+        {
+          "if": {"properties": {"target": {"properties": {
+            "kind": {"const": "aws-ssh-inventory"}
+          }}}},
+          "then": {"properties": {"role": {"const": "instance-provisioning"}}}
+        },
+        {
+          "if": {"properties": {"target": {"properties": {
+            "kind": {"const": "azure-ssh-inventory"}
+          }}}},
+          "then": {"properties": {"role": {"enum": ["vm-provisioning", "registered-ssh-key"]}}}
+        },
+        {
+          "if": {"properties": {"target": {"properties": {
+            "kind": {"const": "digitalocean-ssh-inventory"}
+          }}}},
+          "then": {"properties": {"role": {"const": "registered-ssh-key"}}}
+        }
+      ],
       "properties": {
+        "role": {
+          "description": "Purpose of this SSH key registration, independent of migration status.",
+          "type": "string"
+        },
         "target": {
           "type": "object",
           "required": [

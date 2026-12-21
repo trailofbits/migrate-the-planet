@@ -41,6 +41,7 @@ def gitlab_support(feature: str) -> dict:
     "target",
     [
         {"id": "gl", "kind": "gitlab-group", "group": "example"},
+        {"id": "gl", "kind": "gitlab-project", "project": "example/site"},
         {"id": "gl", "kind": "gitlab-user", "username": "alice"},
     ],
 )
@@ -50,6 +51,7 @@ def test_gitlab_report(tmp_path: Path, http, ssh, monkeypatch, target) -> None:
     monkeypatch.setattr(conftest, "SERVER_SIGS", ["ssh-ed25519", HYBRID])
     api = "https://gitlab.com/api/v4"
     http[f"{api}/groups/example/members"] = [[{"username": "alice"}]]
+    http[f"{api}/projects/example%2Fsite/members"] = [[{"username": "alice"}]]
     hybrid = key_line(HYBRID, ssh_string(bytes(1344)))
     second = key_line("ssh-ed25519", ssh_string(bytes(reversed(range(32)))))
     url = f"{api}/users/alice/keys"
@@ -86,8 +88,12 @@ def test_gitlab_report(tmp_path: Path, http, ssh, monkeypatch, target) -> None:
     assessment = json.loads((tmp_path / "assessment.json").read_text())
     (inventory,) = assessment["pdfKeyInventories"]
     assert inventory["useIds"] == [u["id"] for u in findings["uses"]]
+    roles = {"ssh-authentication": "authentication", "git-commit-signing": "commit-signing"}
     for use, source in zip(assessment["uses"], findings["uses"], strict=True):
         assert use["id"] == source["id"]
+        assert use["cbom"]["role"] == roles[source["systems"][0]["feature"]]
+        if use["postQuantum"] == "Yes":
+            assert use["basis"]["paths"] == []
         assert use["cbom"]["evidence"] == source["evidence"]
         assert use["cbom"]["algorithms"] == source["algorithms"]
     assert (inventory["postQuantum"], inventory["migration"]) == ("No", "Yes")
@@ -115,13 +121,32 @@ def test_gitlab_report(tmp_path: Path, http, ssh, monkeypatch, target) -> None:
         cwd=tmp_path,
         check=True,
     )
-    assert (tmp_path / "report.pdf").read_bytes().startswith(b"%PDF-")
+    assert_appendix_roles(tmp_path, reporter)
     bom = json.loads((tmp_path / "cbom.cdx.json").read_text())
     (component,) = [item for item in bom["components"] if item["name"] == HYBRID]
     properties = component["cryptoProperties"]["algorithmProperties"]
     assert properties["parameterSetIdentifier"] == "ML-DSA-44"
     assert properties["ellipticCurve"] == "other/Ed25519"
     assert_occurrences(bom, findings["uses"], url)
+
+
+def assert_appendix_roles(tmp_path: Path, reporter: Path) -> None:
+    script = (
+        "from pypdf import PdfReader; "
+        "print(' '.join(page.extract_text() for page in PdfReader('report.pdf').pages))"
+    )
+    result = subprocess.run(
+        ["uv", "run", "--frozen", "--project", reporter, "python", "-c", script],
+        cwd=tmp_path,
+        check=True,
+        text=True,
+        capture_output=True,
+    )
+    appendix = "".join(result.stdout.split()).split("AppendixA:CryptographicBillofMaterials")[1]
+    for key in ("ssh-ed25519", HYBRID):
+        assert appendix.count(key) == 2
+        assert key + "Authentication1" in appendix
+        assert key + "Commitsigning1" in appendix
 
 
 def assert_occurrences(bom: dict, uses: list[dict], url: str) -> None:
