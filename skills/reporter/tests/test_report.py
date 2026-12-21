@@ -603,3 +603,30 @@ def test_summary_precedes_inventory_and_full_target_list():
     reader, _ = pdf_text(assessment())
     text = squeeze("".join(page.extract_text() for page in reader.pages))
     in_order(text, ["Executive Summary", "Cryptographic Use", "Reviewed Targets"])
+
+
+def test_current_key_colors_follow_saved_verdict_and_action():
+    data = assessment()
+    group = data["pdfKeyInventories"][0]
+    group["tables"] = group["tables"][:1]
+    group["tables"][0]["rows"] = [
+        ["alice", {"text": name, "postQuantum": verdict, "action": action}, replacement]
+        for name, verdict, action, replacement in [
+            ("ssh-ed25519", "No", "replace", "ssh-mldsa44-ed25519"),
+            ("ssh-future", "Unknown", "replace", "ML-DSA-65"),
+            ("ecdsa-sha2-nistp384", "No", "retain-classical", "No change"),
+            ("ecdsa-sha2-nistp256", "No", "no-change", "No documented replacement"),
+            ("unknown", "Unknown", "no-change", "Review manually"),
+            ("ssh-mldsa44-ed25519", "Yes", "no-change", "No change"),
+            ("ssh-other-pq", "Yes", "no-change", "No change"),
+        ]
+    ]
+    reader, _ = pdf_text(data)
+    page = next(p for p in reader.pages if "ssh-other-pq" in p.extract_text())
+    colors = [
+        bytes(round(255 * float(channel)) for channel in operands).hex()
+        for operands, operation in page.get_contents().operations
+        if operation in (b"scn", b"rg") and len(operands) == 3
+    ]
+    fills = [color for color in colors if color in {"f0d2d7", "fff2b3", "e7edf4", "caeee0"}]
+    assert fills == ["f0d2d7", "f0d2d7", "fff2b3", "e7edf4", "e7edf4", "caeee0", "caeee0"]

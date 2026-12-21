@@ -210,8 +210,10 @@
     marked(cell-text(c), width)
   })
 } else if type(c) == dictionary {
-  let fill = if c.action == "no-change" { "#fff2b3" }
-             else { status-colors(c.postQuantum).first() }
+  let fill = if c.postQuantum == "Yes" { status-colors("Yes").first() }
+             else if c.action == "replace" { status-colors("No").first() }
+             else if c.action == "retain-classical" { "#fff2b3" }
+             else { status-colors("Unknown").first() }
   table.cell(fill: rgb(fill), marked(c.text, width))
 } else { marked(c, width) }
 #let key-table(t) = {

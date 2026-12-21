@@ -98,7 +98,10 @@ def test_gitlab_report(tmp_path: Path, http, ssh, monkeypatch, target) -> None:
         assert inventory["locations"] == ["alice"]
         assert "3 SSH authentication keys and 3 commit signing keys" in inventory["description"]
         assert "every role" in inventory["recommendation"]
-    assert HYBRID in inventory["recommendation"]
+    migration = (
+        f"Migrate `ssh-ed25519` keys to `{HYBRID}` for SSH authentication and commit signing."
+    )
+    assert inventory["recommendation"].count(migration) == 1
     assert "ecdsa-sha2-nistp521" not in inventory["recommendation"]
     classical = {"text": "`ssh-ed25519`", "postQuantum": "No", "action": "replace"}
     composite = {"text": f"`{HYBRID}`", "postQuantum": "Yes", "action": "no-change"}

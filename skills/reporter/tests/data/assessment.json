@@ -1041,7 +1041,7 @@
       "locations": [
         "example-user"
       ],
-      "description": "This GitHub account has one SSH authentication key and one commit signing key. If a key serves both roles, it appears in both tables. Red marks vulnerable keys with a suggested replacement. Yellow means no change is suggested and does not guarantee post-quantum security.",
+      "description": "This GitHub account has one SSH authentication key and one commit signing key. If a key serves both roles, it appears in both tables. Red in the \"Currently used\" column marks keys with a suggested replacement. Yellow marks classical keys stronger than P-256 (128 bits of security) with no identified post-quantum replacement. Green marks post-quantum keys.",
       "recommendation": "For rows that suggest `ecdsa-sha2-nistp521`, generate an interim classical key with `ssh-keygen -t ecdsa -b 521`. Choose an unused filename when prompted. This change does not provide post-quantum security. Register each replacement public key with GitHub for the indicated role. Before removing an old key, verify that every role it served works with its replacement.",
       "tables": [
         {
@@ -1099,7 +1099,7 @@
       "locations": [
         "example-org"
       ],
-      "description": "The tables list SSH keys registered for authentication or commit signing. A label such as (3 keys) means three keys share the displayed values. Where no post-quantum migration path is available, a suggested elliptic-curve key is an interim classical option. It does not provide post-quantum security.\n\nRed in the \"Currently used\" column marks a key that is not post-quantum secure and has a suggested replacement. That replacement may still be classical when no post-quantum option is available. Yellow in that column marks a key with no suggested replacement; it does not mean the key is post-quantum secure.",
+      "description": "The tables list SSH keys registered for authentication or commit signing. A label such as (3 keys) means three keys share the displayed values. Where no post-quantum migration path is available, a suggested elliptic-curve key is an interim classical option. It does not provide post-quantum security.\n\nRed in the \"Currently used\" column marks keys with a suggested replacement. Yellow marks classical keys stronger than P-256 (128 bits of security) with no identified post-quantum replacement. Green marks post-quantum keys. Gray marks other keys without a suggested replacement.",
       "recommendation": "For keys marked for replacement, generate an interim classical key using `ssh-keygen -t ecdsa -b 521 -f ~/.ssh/github_p521`, then register the public key with GitHub for the corresponding role (authentication or commit signing). After confirming the replacement works for that role, remove the obsolete key registration from GitHub where appropriate.",
       "tables": [
         {
@@ -1133,7 +1133,7 @@
               {
                 "text": "`ecdsa-sha2-nistp384`",
                 "postQuantum": "No",
-                "action": "no-change"
+                "action": "retain-classical"
               },
               "No change"
             ]

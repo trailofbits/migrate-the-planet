@@ -144,7 +144,7 @@ def test_organization_is_one_finding(tmp_path):
     assert org["useIds"] == ["org-example-member-a-auth-1"]
     assert org["description"].startswith("The tables list SSH keys registered")
     assert "\n\nRed in the" in org["description"]
-    assert "Yellow in that column" in org["description"]
+    assert "Yellow marks classical keys stronger than P-256" in org["description"]
     assert "`ssh-keygen -t ecdsa -b 521 -f ~/.ssh/github_p521`" in org["recommendation"]
     assert "remove the obsolete key registration from GitHub" in org["recommendation"]
     assert uses["org-example-member-a-auth-1"]["cbom"]["algorithms"][0]["identifier"] == "ssh-rsa"

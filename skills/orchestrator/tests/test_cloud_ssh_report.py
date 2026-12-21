@@ -61,10 +61,10 @@ PROVIDER_COPY = {
     ),
 }
 COLORS_COPY = (
-    'Red in the "Currently used" column marks a key that is not post-quantum secure and has a '
-    "suggested replacement. That replacement may still be classical when no post-quantum "
-    "option is available. Yellow in that column marks a key with no suggested replacement; "
-    "it does not mean the key is post-quantum secure."
+    'Red in the "Currently used" column marks keys with a suggested replacement. '
+    "Yellow marks classical keys stronger than P-256 (128 bits of security) with no identified "
+    "post-quantum replacement. Green marks post-quantum keys. Gray marks other keys without a "
+    "suggested replacement."
 )
 
 

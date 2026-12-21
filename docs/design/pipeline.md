@@ -270,9 +270,8 @@ appears only in Reviewed Targets and any applicable guide.
   field gives the username. The description counts registrations by role, so a key
   registered for both roles appears in both tables. When no change is suggested, the
   description distinguishes post-quantum keys from stronger classical keys.
-  An unclassified user key gets "Review manually" with the `no-change` action, even when
-  the service offers a post-quantum alternative. A vulnerable key with no established
-  strength gets the same treatment if no post-quantum replacement is available.
+  Without a confirmed post-quantum replacement, an unclassified key or a vulnerable
+  key of unknown strength gets "Review manually" in account inventories.
 - Organization, group and project findings use the title "`<org>` SSH keys registered with
   GitHub" (or GitLab) and the Organization field gives the organization name.
 - The Target field names the service and the Algorithms field lists "GitHub SSH keys" or
@@ -284,12 +283,18 @@ appears only in Reviewed Targets and any applicable guide.
   and replacement, appending a count such as `(3 keys)` for three keys. The count is plain
   Open Sans text. "Currently used"
   contains the key's identifier (`ssh-ed25519`), the size for RSA keys
-  (`` `ssh-rsa` (4096 bits) ``), its post-quantum verdict, and an `action` of `replace` or
-  `no-change`. The reporter shades only the current key cell yellow for `no-change`;
-  otherwise it shades that cell according to the post-quantum verdict. The replacement is a
-  selected post-quantum identifier when a path exists; otherwise it is
-  `reference.classicalFallback.ssh.identifier` (`ecdsa-sha2-nistp521`) when
-  the key has at most `maxBits` (128) of classical security, or "No change" when it has more.
+  (`` `ssh-rsa` (4096 bits) ``), its post-quantum verdict, and the evaluator's action.
+- The PDF colors only the current key cell. A post-quantum key is green. Red means
+  `replace`. Yellow means `retain-classical`, reserved for known classical keys above
+  `reference.classicalFallback.ssh.maxBits` (128 bits) with no confirmed post-quantum
+  replacement. Other `no-change` keys are gray, including cloud keys at or below that
+  threshold with no documented replacement.
+- For each role with a confirmed signature migration path and a selected algorithm,
+  the table and recommendation name the post-quantum replacement. A key with unknown
+  status retains its Unknown verdict. The recommendation asks the reader to verify
+  the key first and migrate if needed. Where no path exists, account inventories
+  suggest the interim `ecdsa-sha2-nistp521` fallback only for known classical keys
+  at or below the threshold.
 - When any key uses the classical fallback, the recommendation
   gives the `ssh-keygen` command, the relevant registration role, and removal of obsolete
   registrations after the replacement works where appropriate. If the tables suggest

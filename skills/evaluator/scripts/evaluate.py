@@ -117,6 +117,11 @@ class Route:
             "upgrade": self.upgrade,
         }
 
+    def key_target(self) -> str:
+        """Format the SSH replacement after a signature path has been confirmed."""
+        assert self.selected
+        return code(self.identifier or self.selected)
+
     def display(self) -> str | None:
         """The selected replacement as the report names it."""
         return f"`{self.identifier}`" if self.identifier else self.selected
@@ -139,11 +144,18 @@ class Judgment:
     def weak(self) -> list[dict]:
         return [a for a in self.alternatives if a["postQuantum"] == "no"]
 
+    def key_path(self) -> Route | None:
+        """Only a confirmed signature path can replace a registered SSH key."""
+        for path in self.paths:
+            if path.primitive == "signature" and path.migration == "Yes" and path.selected:
+                return path
+        return None
+
     def needs_key_review(self) -> bool:
-        """For a user, only suggest an interim key when classical strength is established."""
-        if self.post_quantum == "Unknown":
-            return True
-        return self.migration != "Yes" and any(a["strengthBits"] is None for a in self.weak())
+        """Only suggest an interim key when classical strength is established."""
+        if self.key_path():
+            return False
+        return self.post_quantum == "Unknown" or any(a["strengthBits"] is None for a in self.weak())
 
     def undetermined(self) -> list[str]:
         return [a["name"] for a in self.alternatives if a["postQuantum"] == "unknown"]
@@ -737,8 +749,8 @@ class Assessor:
             "locations": use["location"]["values"],
             "description": self.describe(use, judgment, sentence),
             "recommendation": (
-                self.inspect(use, judgment.undetermined())
-                if target["kind"] in USER_INVENTORIES and judgment.needs_key_review()
+                self.registration_recommendation(use, judgment)
+                if target["kind"] in ACCOUNTS
                 else self.recommendation(use, judgment)
             ),
             "tables": [],
@@ -788,20 +800,21 @@ class Assessor:
         profile = kind == "gcp-os-login-profile"
         user = kind in USER_INVENTORIES
         tables = self.key_tables(uses, judged, kind=kind)
-        recommendation = self.key_instructions(kind, service, tables, judgments)
+        registrations = list(zip(uses, judgments, strict=True))
+        recommendation = self.key_instructions(kind, service, tables, registrations)
+        review = kind not in CLOUD_INVENTORIES and any(j.needs_key_review() for j in judgments)
+        if review:
+            recommendation = " ".join(filter(None, [self.text["user-review"], recommendation]))
         if user:
             title = self.say("user-title", user=target["name"], service=service)
-            review = any(j.needs_key_review() for j in judgments)
             description = self.user_description(service, uses, tables, verdict, review=review)
-            if review:
-                recommendation = " ".join(filter(None, [self.text["user-review"], recommendation]))
         else:
             cloud = kind in CLOUD_INVENTORIES
             title = self.say(
                 "cloud-ssh-title" if cloud else "org-title", org=target["name"], service=service
             )
             intro = self.text[f"cloud-ssh-intro-{kind}"] if cloud else self.text["org-intro"]
-            description = intro + "\n\n" + self.text["org-colors"]
+            description = intro + "\n\n" + self.key_colors()
         return {
             "id": f"{target['id']}-ssh-keys",
             "title": title,
@@ -826,6 +839,10 @@ class Assessor:
             None,
         )
 
+    def key_colors(self, *, gray: bool = True) -> str:
+        legend = self.say("key-colors", bits=self.ref["classicalFallback"]["ssh"]["maxBits"])
+        return legend + " " + self.text["key-gray"] if gray else legend
+
     def user_description(
         self, service: str, uses: list[dict], tables: list[dict], verdict: str, *, review: bool
     ) -> str:
@@ -842,8 +859,9 @@ class Assessor:
         rows = [row for table in tables for row in table["rows"]]
         if len(rows) < len(uses):
             lines.append(self.text["user-grouped"])
-        if any(row[1]["action"] == "replace" for row in rows):
-            lines.append(self.text["user-colors"])
+        states = {(row[1]["action"], row[1]["postQuantum"]) for row in rows}
+        if any(action == "replace" for action, _ in states) or len(states) > 1:
+            lines.append(self.key_colors(gray=review))
         elif review:
             lines.append(self.text["user-review-intro"])
         elif verdict == "Yes":
@@ -854,38 +872,59 @@ class Assessor:
             lines.append(self.say(template, bits=bits))
         return " ".join(lines)
 
+    def key_migrations(self, migrations: list[tuple[dict, Judgment, Route]]) -> list[str]:
+        """Combine roles only when the current key type, target and advice match."""
+        groups = {}
+        for use, judgment, path in migrations:
+            current = self.join([self.key_type(a) for a in use["algorithms"]])
+            template = "key-verify" if judgment.post_quantum == "Unknown" else "key-migrate"
+            groups.setdefault((template, current, path.key_target()), set()).add(self.key_role(use))
+        instructions = []
+        for (template, current, target), roles in groups.items():
+            labels = [self.text[f"key-{r}"] for r in KEY_TABLES.values() if r in roles]
+            instructions.append(
+                self.say(template, current=current, target=target, role=self.join(labels))
+            )
+        return instructions
+
+    def registration_recommendation(self, use: dict, judgment: Judgment) -> str | None:
+        """Keep conditional migration advice in the individual registration, too."""
+        if judgment.post_quantum == "Unknown" and (path := judgment.key_path()):
+            return self.key_migrations([(use, judgment, path)])[0]
+        if judgment.needs_key_review():
+            return self.inspect(use, judgment.undetermined())
+        return self.recommendation(use, judgment)
+
     def key_instructions(
-        self, kind: str, service: str, tables: list[dict], judgments: list[Judgment]
+        self,
+        kind: str,
+        service: str,
+        tables: list[dict],
+        registrations: list[tuple[dict, Judgment]],
     ) -> str | None:
-        """Scope key generation instructions to the replacements in the account tables."""
-        if kind in CLOUD_INVENTORIES:
-            return None
-        user = kind in USER_INVENTORIES
+        """Scope key migration and generation instructions to the matching rows."""
         replacements = {
             row[2] for table in tables for row in table["rows"] if row[1]["action"] == "replace"
         }
         if not replacements:
             return None
-        fallback = code(self.ref["classicalFallback"]["ssh"]["identifier"])
-        paths = [
-            path
-            for judgment in judgments
-            if not user or not judgment.needs_key_review()
-            for path in judgment.paths
-            if path.migration == "Yes"
+        user = kind in USER_INVENTORIES
+        migrations = [
+            (use, judgment, path)
+            for use, judgment in registrations
+            if (path := judgment.key_path()) and self.key_role(use)
         ]
-        composites = [p for p in paths if SSH_COMPOSITE in (p.selected, p.identifier)]
-        if not user and not composites:
-            if fallback in replacements:
-                return self.say("org-recommendation", service=service, file=service.lower())
-            return None
-
-        instructions = []
-        if composites:
-            labels = dict.fromkeys(code(path.identifier or SSH_COMPOSITE) for path in composites)
+        if not user and not migrations:
+            return self.say("org-recommendation", service=service, file=service.lower())
+        instructions = self.key_migrations(migrations)
+        paths = [path for _, _, path in migrations]
+        labels = dict.fromkeys(
+            p.key_target() for p in paths if SSH_COMPOSITE in (p.selected, p.identifier)
+        )
+        if labels:
             instructions.append(self.say("org-composite", keys=self.join(list(labels))))
-        warnings = paths if user else composites
-        instructions.extend(self.shortfall(path) for path in warnings if path.shortfall)
+        instructions.extend(self.shortfall(path) for path in paths if path.shortfall)
+        fallback = code(self.ref["classicalFallback"]["ssh"]["identifier"])
         if fallback in replacements:
             instructions.append(
                 self.say("user-fallback" if user else "org-fallback", file=service.lower())
@@ -958,17 +997,18 @@ class Assessor:
         """Return the suggested replacement and the action saved for the reporter."""
         if judgment.post_quantum == "Yes":
             return self.text["no-change"], "no-change"
-        if kind in USER_INVENTORIES and judgment.needs_key_review():
-            return self.text["review-manually"], "no-change"
-        for path in judgment.paths:
-            if path.migration == "Yes" and path.selected:
-                return code(path.identifier or path.selected), "replace"
-        if kind in CLOUD_INVENTORIES:
-            return self.text["unknown-key-replacement"], "no-change"
+        if path := judgment.key_path():
+            return path.key_target(), "replace"
         fallback = self.ref["classicalFallback"]["ssh"]
         bits = self.strength(algorithm)
-        if bits is not None and bits > fallback["maxBits"]:
-            return self.text["no-change"], "no-change"
+        strong = judgment.post_quantum == "No" and bits is not None and bits > fallback["maxBits"]
+        if kind in CLOUD_INVENTORIES:
+            action = "retain-classical" if strong else "no-change"
+            return self.text["unknown-key-replacement"], action
+        if judgment.needs_key_review():
+            return self.text["review-manually"], "no-change"
+        if strong:
+            return self.text["no-change"], "retain-classical"
         return code(fallback["identifier"]), "replace"
 
     def target(self, target: dict) -> str:
